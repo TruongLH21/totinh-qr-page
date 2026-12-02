@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You ❤️</title>
+<!-- TÍCH HỢP EMAILJS SDK -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+body{
+    font-family:Arial,sans-serif;
+    overflow-x:hidden;
+    background:#000;
+    min-height:100vh;
+    position:relative;
+    color:white;
+}
+
+/* ===== NỀN CHIA ĐÔI ===== */
+#bgLeft, #bgRight{
+    position:fixed;
+    top:0;
+    bottom:0;
+    z-index:0;
+    pointer-events:none;
+}
+#bgLeft{
+    left:0;
+    width:50%;
+    background:#000;
+}
+#bgRight{
+    right:0;
+    width:50%;
+    background:linear-gradient(135deg,#ff758c,#ff7eb3);
+    transition:background 1s ease;
+}
+/* Khi TẠM DỪNG: toàn bộ nền đen */
+body.paused #bgRight{
+    background:#000;
+}
+#bigHeart{
+    position:fixed;
+    left:25%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    width:min(42vw,340px);
+    z-index:1;
+    pointer-events:none;
+    filter:drop-shadow(0 0 14px rgba(255,255,255,0.12));
+    transition:left 1.2s ease, width 1.2s ease, filter 1.2s ease;
+}
+/* Khi TẠM DỪNG: tim nứt chạy về giữa và to hơn */
+body.paused #bigHeart{
+    left:50%;
+    width:min(85vw,600px);
+    filter:drop-shadow(0 0 25px rgba(255,255,255,0.25));
+}
+
+.main{
+    width:90%;
+    max-width:700px;
+    margin:auto;
+    text-align:center;
+    padding:40px 0 100px;
+    position:relative;
+    z-index:10;
+}
+.main h1{
+    font-size:50px;
+    margin-bottom:20px;
+    text-shadow:0 0 20px rgba(255,255,255,0.8);
+}
+.main p{
+    font-size:22px;
+    margin-bottom:25px;
+}
+.gallery img{
+    width:240px;
+    height:240px;
+    object-fit:cover;
+    border-radius:25px;
+    border:4px solid white;
+    box-shadow:0 0 25px rgba(255,255,255,0.5);
+    margin-bottom:20px;
+}
+#questionText{
+    margin-top:30px;
+    font-size:34px;
+    text-shadow:0 0 15px rgba(255,255,255,0.8);
+}
+.button-box{
+    margin-top:35px;
+    position:relative;
+    height:160px;
+}
+button{
+    padding:16px 35px;
+    margin:10px;
+    border:none;
+    border-radius:50px;
+    font-size:22px;
+    cursor:pointer;
+    font-weight:bold;
+    transition:0.25s;
+    box-shadow:0 0 20px rgba(255,255,255,0.5);
+}
+button:hover{
+    transform:scale(1.08);
+}
+#yesBtn{
+    background:white;
+    color:#ff4f81;
+}
+#noBtn{
+    background:#222;
+    color:white;
+}
+#loveTimer{
+    margin-top:30px;
+    font-size:28px;
+    font-weight:bold;
+    display:none;
+    text-shadow:0 0 20px rgba(255,255,255,0.9);
+    line-height:1.7;
+}
+
+/* NÚT TẠM DỪNG ĐẾM THỜI GIAN (nằm ngay dưới dòng "Yêu nhau từ") */
+#pauseTimerBtn{
+    display:block;
+    width:100%;
+    max-width:100%;
+    margin:15px auto;
+    padding:14px 20px;
+    font-size:26px;
+    line-height:1.3;
+    white-space:normal;
+    background:#222;
+    color:#fff;
+    border-radius:25px;
+}
+#pauseTimerBtn.is-paused{
+    background:#ffffff;
+    color:#111;
+}
+
+#onlineStatus{
+    margin-top:20px;
+    font-size:18px;
+}
+.nickname-box{
+    margin-top:20px;
+    margin-bottom: 25px;
+}
+.nickname-box input{
+    padding:12px;
+    border:none;
+    border-radius:15px;
+    outline:none;
+    width:250px;
+    max-width:90%;
+    font-size:16px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+/* ===== KHUNG KHẢO SÁT ===== */
+.survey-frame{
+    margin:0 auto 25px;
+    background:rgba(255,255,255,0.18);
+    padding:20px 15px;
+    border-radius:25px;
+    backdrop-filter:blur(10px);
+    box-shadow:0 0 20px rgba(255,255,255,0.25);
+    border:1px solid rgba(255,255,255,0.25);
+}
+.survey-frame h2{
+    font-size:24px;
+    margin-bottom:15px;
+    text-shadow:0 0 10px rgba(255,255,255,0.5);
+}
+.survey-box{
+    background:rgba(0,0,0,0.28);
+    border-radius:16px;
+    padding:10px 6px;
+    margin-bottom:12px;
+}
+.survey-row{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:6px;
+    align-items:center;
+}
+.survey-cell{
+    font-size:14px;
+    padding:8px 4px;
+    border-radius:10px;
+    background:rgba(255,255,255,0.1);
+    min-height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    line-height:1.25;
+    word-break:break-word;
+}
+.survey-cell.title{
+    font-weight:bold;
+    background:rgba(255,79,129,0.55);
+}
+.survey-cell label{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    cursor:pointer;
+    width:100%;
+}
+.survey-cell input[type=checkbox]{
+    width:18px;
+    height:18px;
+    accent-color:#ff4f81;
+    cursor:pointer;
+    flex-shrink:0;
+}
+.survey-note{
+    font-size:12px;
+    opacity:0.8;
+    margin-top:4px;
+}
+#surveySendBtn{
+    margin:10px 0 0;
+    padding:12px 30px;
+    font-size:18px;
+    background:white;
+    color:#ff4f81;
+}
+#surveySendBtn:disabled{
+    opacity:0.6;
+    cursor:not-allowed;
+    transform:none;
+}
+
+/* HỘP THƯ KỶ NIỆM */
+.letter-box-container {
+    margin-top: 25px;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 20px;
+    border-radius: 25px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
+    text-align: center;
+    color: #333;
+}
+.letter-box-container h2 {
+    color: #ffffff;
+    font-size: 24px;
+    margin-bottom: 15px;
+    text-shadow: 0 0 10px rgba(255,255,255,0.5);
+}
+
+/* GIAO DIỆN KHÓA HÒM THƯ (MÁY BẤM SỐ PHÒNG / KÉT SẮT) */
+.keypad-lock-screen {
+    background: #2a2a3e;
+    padding: 25px 20px;
+    border-radius: 25px;
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.6), 0 8px 25px rgba(0,0,0,0.3);
+    color: #fff;
+    max-width: 320px;
+    margin: 0 auto;
+    border: 3px solid #ff758c;
+}
+.keypad-title {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #ff758c;
+    letter-spacing: 0.5px;
+}
+.keypad-example {
+    font-size: 12px;
+    color: #aaa;
+    margin-bottom: 15px;
+    font-style: italic;
+}
+.keypad-display {
+    background: #111;
+    color: #00ffcc;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 24px;
+    height: 48px;
+    line-height: 48px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    letter-spacing: 4px;
+    border: 2px solid #444;
+    box-shadow: inset 0 0 8px rgba(0,255,204,0.3);
+    overflow: hidden;
+}
+.keypad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    justify-items: center;
+}
+.keypad-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #3b3b54;
+    color: #fff;
+    font-size: 22px;
+    font-weight: bold;
+    border: 2px solid #52527a;
+    box-shadow: 0 4px 0 #1c1c2b;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.1s ease;
+}
+.keypad-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 #1c1c2b;
+}
+.keypad-btn.action-btn {
+    background: #ff4f81;
+    border-color: #ff758c;
+    font-size: 18px;
+}
+.keypad-btn.clear-btn {
+    background: #ff4d4d;
+    border-color: #ff6b6b;
+    font-size: 18px;
+}
+
+/* MÀN HÌNH CẢNH BÁO SAU KHI MỞ KHÓA */
+.warning-screen {
+    display: none;
+    padding: 40px 15px;
+    text-align: center;
+    font-size: 34px;
+    font-weight: 900;
+    line-height: 1.4;
+    color: #ff2d2d;
+    text-shadow: 0 0 15px rgba(255,0,0,0.7), 0 0 30px rgba(0,0,0,0.8);
+    background: rgba(0,0,0,0.75);
+    border-radius: 20px;
+    border: 3px solid #ff2d2d;
+    animation: warnPulse 1s ease-in-out infinite alternate;
+}
+@keyframes warnPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.04); }
+}
+
+/* KHU VỰC THƯ KHI MỞ KHÓA */
+.letter-content-area {
+    display: none;
+}
+#letterList {
+    height: 250px;
+    overflow-y: auto;
+    background: #fdf6f6;
+    padding: 12px;
+    border-radius: 15px;
+    margin-bottom: 12px;
+    border: 1px solid #f3e2e2;
+    text-align: left;
+}
+.letter-item {
+    background: #fff;
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border-left: 4px solid #ff758c;
+    position: relative;
+}
+.letter-from {
+    font-weight: bold;
+    color: #ff4f81;
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+.letter-content {
+    font-style: italic;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    color: #444;
+}
+.letter-time {
+    margin-top: 6px;
+    font-size: 10px;
+    color: #999;
+    text-align: right;
+}
+.letter-input-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.letter-input-area textarea {
+    width: 100%;
+    height: 75px;
+    padding: 12px;
+    border: none;
+    border-radius: 15px;
+    outline: none;
+    font-size: 15px;
+    resize: none;
+    font-family: Arial, sans-serif;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+}
+#sendLetterBtn {
+    background: #ffffff;
+    color: #ff4f81;
+    margin: 0;
+    width: 100%;
+    font-size: 18px;
+    padding: 12px;
+    border-radius: 50px;
+    cursor: pointer;
+    font-weight: bold;
+    border: none;
+    box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+    transition: 0.2s;
+}
+
+/* CHAT REALTIME */
+.chat-box{
+    margin-top:30px;
+    background:rgba(255,255,255,0.15);
+    padding:20px;
+    border-radius:25px;
+    backdrop-filter:blur(10px);
+    box-shadow:0 0 20px rgba(255,255,255,0.3);
+}
+.chat-box h2{
+    margin-bottom:15px;
+    font-size: 24px;
+}
+#chatMessages{
+    height:300px;
+    overflow-y:auto;
+    background:rgba(0,0,0,0.15);
+    padding:15px;
+    border-radius:15px;
+    text-align:left;
+}
+.message-item{
+    background:rgba(255,255,255,0.2);
+    padding:12px;
+    border-radius:15px;
+    margin-bottom:12px;
+    word-wrap:break-word;
+    color: white;
+    position: relative;
+}
+.message-name{
+    font-weight:bold;
+    margin-bottom:5px;
+}
+.message-status{
+    margin-top:5px;
+    font-size:12px;
+    opacity:0.8;
+}
+.chat-input{
+    display:flex;
+    gap:10px;
+    margin-top:15px;
+}
+.chat-input input{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:15px;
+    outline:none;
+    font-size:16px;
+}
+
+/* ADMIN PANEL */
+.admin-badge {
+    position: fixed;
+    bottom: 15px;
+    right: 15px;
+    background: rgba(0,0,0,0.5);
+    color: #fff;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    z-index: 1000;
+    backdrop-filter: blur(5px);
+}
+.admin-panel {
+    display: none;
+    background: rgba(0, 0, 0, 0.85);
+    color: white;
+    padding: 20px;
+    border-radius: 20px;
+    margin-top: 25px;
+    text-align: left;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.3);
+}
+.admin-panel h3 {
+    margin-bottom: 12px;
+    color: #ff758c;
+}
+.admin-panel input, .admin-panel button {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+}
+.admin-panel button {
+    background: #ff4f81;
+    color: white;
+    cursor: pointer;
+    margin-left: 5px;
+}
+.admin-panel .admin-row{
+    margin-bottom:14px;
+}
+.admin-panel button#resetTimerBtn{
+    margin:6px 0 0;
+    background:#ff4d4d;
+}
+
+/* NÚT XÓA DÀNH CHO ADMIN */
+.btn-delete-admin {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #ff4d4d;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    z-index: 5;
+}
+
+.heart{
+    position:absolute;
+    top:-10px;
+    color:white;
+    animation:fall linear forwards;
+    opacity:0.8;
+    pointer-events:none;
+    z-index:2;
+}
+/* Tim rơi ở nửa đen (hoặc khi tạm dừng) => màu xám sáng, không chìm vào nền đen */
+.heart-gray,
+body.paused .heart{
+    filter:grayscale(1) brightness(1.8);
+    opacity:0.9;
+}
+@keyframes fall{
+    to{ transform:translateY(500vh); }
+}
+.message{
+    position:absolute;
+    white-space:nowrap;
+    font-size:22px;
+    animation:floatMessage linear forwards;
+    opacity:0.9;
+    pointer-events:none;
+}
+@keyframes floatMessage{
+    from{ transform:translateY(120vh); }
+    to{ transform:translateY(-400vh); }
+}
+
+@media (max-width:480px){
+    .main h1{ font-size:38px; }
+    .survey-cell{ font-size:12px; padding:6px 2px; }
+    #pauseTimerBtn{ font-size:20px; }
+    .warning-screen{ font-size:26px; }
+}
+</style>
+</head>
+<body>
+
+<!-- NỀN CHIA ĐÔI: TRÁI ĐEN + TIM ĐEN HƠI NỨT / PHẢI HỒNG -->
+<div id="bgLeft"></div>
+<div id="bgRight"></div>
+<svg id="bigHeart" viewBox="-4 -4 108 98" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+        <linearGradient id="heartGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#1d1d1d"/>
+            <stop offset="1" stop-color="#050505"/>
+        </linearGradient>
+    </defs>
+    <path d="M50 88 C10 55 0 35 0 22 C0 8 12 0 25 0 C37 0 46 8 50 16 C54 8 63 0 75 0 C88 0 100 8 100 22 C100 35 90 55 50 88Z"
+          fill="url(#heartGrad)" stroke="#3a3a3a" stroke-width="1.5"/>
+    <!-- Vết nứt nhẹ -->
+    <path d="M50 16 L46 28 L53 38 L48 50 L52 60" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M51 16 L47.2 28 L54.2 38 L49.2 50 L53.2 60" fill="none" stroke="#4a4a4a" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+</svg>
+
+<audio id="bgMusic" autoplay loop>
+    <source src="mot-doi.mp3.mp3" type="audio/mpeg">
+</audio>
+
+<div class="main">
+    <h1>❤️ Gửi Đến Cậu ❤️</h1>
+    <p>Chào mừng đến ngôi nhà trái tim của tuiii 💞</p>
+
+    <!-- KHUNG KHẢO SÁT: HÔM NAY BẠN THẾ NÀO? -->
+    <div class="survey-frame" id="todayFrame">
+        <h2>Hôm nay bạn thế nào?</h2>
+
+        <!-- Ô 1: Sức khỏe -->
+        <div class="survey-box">
+            <div class="survey-row">
+                <div class="survey-cell title">Sức khỏe</div>
+                <div class="survey-cell"><label><input type="checkbox" class="grp-health" value="Tốt"> Tốt</label></div>
+                <div class="survey-cell"><label><input type="checkbox" class="grp-health" value="Bình thường, ổn"> Bình thường, ổn</label></div>
+                <div class="survey-cell"><label><input type="checkbox" class="grp-health" value="Tệ, ốm"> Tệ, ốm</label></div>
+            </div>
+        </div>
+
+        <!-- Ô 2: Tâm trạng -->
+        <div class="survey-box">
+            <div class="survey-row">
+                <div class="survey-cell title">Tâm trạng</div>
+                <div class="survey-cell"><label><input type="checkbox" class="grp-mood" value="Tốt"> Tốt</label></div>
+                <div class="survey-cell"><label><input type="checkbox" class="grp-mood" value="Bình thường"> Bình thường</label></div>
+                <div class="survey-cell"><label><input type="checkbox" class="grp-mood" value="Chán và tệ"> Chán và tệ</label></div>
+            </div>
+        </div>
+        <div class="survey-note">Mỗi ô chỉ tích được 1 lựa chọn</div>
+        <button id="surveySendBtn">Gửi 💌</button>
+    </div>
+
+    <div class="gallery">
+        <img src="https://github.com" alt="Gallery Image">
+    </div>
+
+    <h2 id="questionText">Tôi làm web này cho cậu đó, Cậu thấy web này cute chứ? 😳</h2>
+
+    <div class="button-box">
+        <button id="yesBtn">Có 💖</button>
+        <button id="noBtn">Không 💔</button>
+    </div>
+
+    <div id="loveTimer">
+        <div id="loveStartLine"></div>
+        <!-- NÚT TẠM DỪNG / TIẾP TỤC ĐẾM THỜI GIAN -->
+        <button id="pauseTimerBtn">BẤM VÀO ĐÂY NẾU BẠN MUỐN NGƯNG ĐẾM THỜI GIAN</button>
+        <div id="loveCounter"></div>
+    </div>
+
+    <div id="onlineStatus">🟢 Đang kết nối realtime...</div>
+
+    <div class="nickname-box">
+        <input type="text" id="nicknameInput" placeholder="Nhập biệt danh của bạn 💖">
+    </div>
+
+    <!-- BẢNG ĐIỀU KHIỂN ADMIN -->
+    <div id="adminPanel" class="admin-panel">
+        <h3>👑 Bảng Quản Lý Admin</h3>
+        <p style="font-size:13px; margin-bottom:10px;">Bạn đang ở quyền Quản trị viên. Bạn có thể thay đổi câu hỏi hiển thị bên dưới.</p>
+        <div class="admin-row">
+            <label style="font-size:13px;">Sửa tiêu đề câu hỏi chính:</label><br>
+            <input type="text" id="customQuestionInput" placeholder="Nhập câu hỏi mới..." style="width:70%;">
+            <button id="updateQuestionBtn">Đổi ngay</button>
+        </div>
+        <div class="admin-row">
+            <label style="font-size:13px;">Đồng hồ đếm thời gian:</label><br>
+            <button id="resetTimerBtn">🔄 Reset lại thời gian (đếm lại từ đầu)</button>
+        </div>
+    </div>
+
+    <!-- HÒM THƯ KỶ NIỆM VỚI BÀN PHÍM BẤM SỐ -->
+    <div class="letter-box-container">
+        <h2>💌 Hòm Thư Kỷ Niệm</h2>
+
+        <!-- Máy Bấm Số Mở Khóa -->
+        <div id="letterLockScreen" class="keypad-lock-screen">
+            <div class="keypad-title">HÃY ĐIỀN NGÀY SINH CỦA TAO 🔒</div>
+            <div class="keypad-example">VÍ DỤ 01012027</div>
+            
+            <div id="keypadDisplay" class="keypad-display">____</div>
+
+            <div class="keypad-grid">
+                <button class="keypad-btn" onclick="pressKey('1')">1</button>
+                <button class="keypad-btn" onclick="pressKey('2')">2</button>
+                <button class="keypad-btn" onclick="pressKey('3')">3</button>
+                <button class="keypad-btn" onclick="pressKey('4')">4</button>
+                <button class="keypad-btn" onclick="pressKey('5')">5</button>
+                <button class="keypad-btn" onclick="pressKey('6')">6</button>
+                <button class="keypad-btn" onclick="pressKey('7')">7</button>
+                <button class="keypad-btn" onclick="pressKey('8')">8</button>
+                <button class="keypad-btn" onclick="pressKey('9')">9</button>
+                <button class="keypad-btn clear-btn" onclick="clearKeypad()">❌</button>
+                <button class="keypad-btn" onclick="pressKey('0')">0</button>
+                <button class="keypad-btn action-btn" onclick="unlockLetterBox()">🔓</button>
+            </div>
+        </div>
+
+        <!-- Dòng chữ cảnh báo hiện ra sau khi nhập đúng mật khẩu -->
+        <div id="warningScreen" class="warning-screen">NGƯỜI NGOÀI KHÔNG NÊN VÀO ĐÂY NỮA</div>
+
+        <!-- Khung Nội Dung Thư (Xem & Gửi Thư) -->
+        <div id="letterContentArea" class="letter-content-area">
+            <div id="letterList"></div>
+            <div class="letter-input-area">
+                <textarea id="letterInput" placeholder="Viết những lời muốn nhắn gửi dài vào đây nheee... 🌸"></textarea>
+                <button id="sendLetterBtn">Gửi thư ngay ✉️</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-box">
+        <h2>💬 Chat realtime</h2>
+        <div id="chatMessages"></div>
+        <div class="chat-input">
+            <input type="text" id="messageInput" placeholder="Nhắn gì đó...">
+            <button id="sendBtn">Gửi 💖</button>
+        </div>
+    </div>
+</div>
+
+<!-- NÚT KÍCH HOẠT ADMIN BÍ MẬT -->
+<div class="admin-badge" id="adminTrigger">🔑 Kích hoạt Admin</div>
+
+<!-- Mỗi ô (Sức khỏe / Tâm trạng) chỉ tích được 1 lựa chọn: chọn ô mới thì ô cũ tự bỏ dấu tích -->
+<script>
+(function () {
+    function makeSingleChoice(className) {
+        var boxes = document.querySelectorAll("." + className);
+        boxes.forEach(function (cb) {
+            cb.addEventListener("change", function () {
+                if (cb.checked) {
+                    boxes.forEach(function (other) {
+                        if (other !== cb) other.checked = false;
+                    });
+                }
+            });
+        });
+    }
+    makeSingleChoice("grp-health");
+    makeSingleChoice("grp-mood");
+})();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, push, onValue, onDisconnect, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ==================== CẤU HÌNH EMAILJS THÔNG BÁO VỀ GMAIL ====================
+const EMAILJS_PUBLIC_KEY = "Xc-bQOJvrT9ComeWv"; 
+const EMAILJS_SERVICE_ID = "nguyentruongx29@gmail.co"; 
+const EMAILJS_TEMPLATE_ID = "template_kx0h4e2"; 
+const SURVEY_RECEIVER_EMAIL = "truongdaumoix29@gmail.com";
+
+emailjs.init(EMAILJS_PUBLIC_KEY);
+
+function sendVisitorNotification() {
+    if (sessionStorage.getItem("visited_notified")) return;
+
+    fetch("https://api.ipify.org?format=json")
+        .then(res => res.json())
+        .then(data => {
+            const visitorIP = data.ip || "Không xác định";
+            const timeString = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+
+            const templateParams = {
+                to_email: SURVEY_RECEIVER_EMAIL,
+                message: "Có người vừa truy cập vào website ngôi nhà trái tim của bạn!",
+                access_time: timeString,
+                ip_address: visitorIP,
+                user_agent: navigator.userAgent
+            };
+
+            emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams)
+                .then(() => {
+                    console.log("Đã gửi email thông báo thành công!");
+                    sessionStorage.setItem("visited_notified", "true");
+                })
+                .catch(err => console.error("Lỗi gửi EmailJS:", err));
+        })
+        .catch(() => {
+            const timeString = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+            emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                to_email: SURVEY_RECEIVER_EMAIL,
+                message: "Có người vừa truy cập trang web!",
+                access_time: timeString,
+                ip_address: "Không lấy được IP",
+                user_agent: navigator.userAgent
+            });
+            sessionStorage.setItem("visited_notified", "true");
+        });
+}
+
+// Gọi hàm gửi email ngay khi trang tải xong
+sendVisitorNotification();
+
+// ==================== CẤU HÌNH FIREBASE ====================
+const firebaseConfig = {
+  apiKey: "AIzaSyA6tepLaxllmVi00SmK_50wqWSmgBVOydc",
+  authDomain: "totinhlh21.firebaseapp.com",
+  databaseURL: "https://totinhlh21-default-rtdb.firebaseio.com",
+  projectId: "totinhlh21",
+  storageBucket: "totinhlh21.firebasestorage.app",
+  messagingSenderId: "1063225037975",
+  appId: "1:1063225037975:web:32e6bd68924de746e785d2",
+  measurementId: "G-RLRNSCVD3K"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const loveRef = ref(db, "loveRoom");
+const chatRef = ref(db, "messages");
+const letterRef = ref(db, "letters");
+
+// ==================== KHẢO SÁT: HÔM NAY BẠN THẾ NÀO? ====================
+// (Logic "mỗi ô chỉ tích 1 lựa chọn" nằm ở script riêng phía trên để luôn hoạt động)
+
+function getChecked(className) {
+    return Array.from(document.querySelectorAll("." + className))
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+}
+
+const surveySendBtn = document.getElementById("surveySendBtn");
+surveySendBtn.onclick = () => {
+    const health = getChecked("grp-health");
+    const mood = getChecked("grp-mood");
+
+    if (health.length === 0 || mood.length === 0) {
+        alert("Hãy tích đủ cả Sức khỏe và Tâm trạng nhé 🌸");
+        return;
+    }
+
+    const nick = (localStorage.getItem("nickname") || "Người bí ẩn 💖");
+    const timeString = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+    const message =
+        "📋 KẾT QUẢ KHẢO SÁT\n" +
+        "Người gửi: " + nick + "\n\n" +
+        "HÔM NAY BẠN THẾ NÀO?\n" +
+        "- Sức khỏe: " + health.join(", ") + "\n" +
+        "- Tâm trạng: " + mood.join(", ");
+
+    surveySendBtn.disabled = true;
+    surveySendBtn.innerHTML = "Đang gửi...";
+
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_email: SURVEY_RECEIVER_EMAIL,
+        message: message,
+        access_time: timeString,
+        ip_address: "Khảo sát",
+        user_agent: navigator.userAgent
+    })
+    .then(() => {
+        surveySendBtn.innerHTML = "Đã gửi ✅";
+        alert("Đã gửi thông tin thành công! 💌");
+    })
+    .catch(err => {
+        console.error("Lỗi gửi khảo sát:", err);
+        surveySendBtn.disabled = false;
+        surveySendBtn.innerHTML = "Gửi 💌";
+        alert("Gửi chưa được, bạn thử lại nhé! ❌");
+    });
+};
+
+// ==================== CẤU HÌNH MẬT KHẨU HÒM THƯ ====================
+const LETTER_SECRET_PASS = "15092008"; 
+
+const letterLockScreen = document.getElementById("letterLockScreen");
+const letterContentArea = document.getElementById("letterContentArea");
+const warningScreen = document.getElementById("warningScreen");
+const keypadDisplay = document.getElementById("keypadDisplay");
+
+let enteredPin = "";
+
+// Đã mở khóa từ trước trong phiên này => vào thẳng nội dung thư
+if (sessionStorage.getItem("isLetterUnlocked") === "true") {
+    letterLockScreen.style.display = "none";
+    letterContentArea.style.display = "block";
+}
+
+function updateDisplay() {
+    if (enteredPin.length === 0) {
+        keypadDisplay.innerHTML = "____";
+    } else {
+        keypadDisplay.innerHTML = "•".repeat(enteredPin.length);
+    }
+}
+
+window.pressKey = (num) => {
+    if (enteredPin.length < 8) {
+        enteredPin += num;
+        updateDisplay();
+    }
+};
+
+window.clearKeypad = () => {
+    enteredPin = "";
+    updateDisplay();
+};
+
+window.unlockLetterBox = () => {
+    if (enteredPin === LETTER_SECRET_PASS) {
+        sessionStorage.setItem("isLetterUnlocked", "true");
+        letterLockScreen.style.display = "none";
+
+        // Hiện dòng chữ cảnh báo lớn trước, vài giây sau mới hiện nội dung thư
+        warningScreen.style.display = "block";
+        setTimeout(() => {
+            warningScreen.style.display = "none";
+            letterContentArea.style.display = "block";
+        }, 3500);
+    } else {
+        alert("Sai mật khẩu rồi nè! Thử lại nhé 🌸");
+        enteredPin = "";
+        updateDisplay();
+    }
+};
+
+// ==================== CẤU HÌNH ADMIN ====================
+const ADMIN_PASSWORD = "152108"; 
+let isAdmin = localStorage.getItem("isAdmin") === "true";
+
+const adminTrigger = document.getElementById("adminTrigger");
+const adminPanel = document.getElementById("adminPanel");
+
+function checkAdminUI() {
+    if (isAdmin) {
+        adminPanel.style.display = "block";
+        adminTrigger.innerHTML = "🔓 Đã bật Admin";
+    } else {
+        adminPanel.style.display = "none";
+        adminTrigger.innerHTML = "🔑 Kích hoạt Admin";
+    }
+}
+checkAdminUI();
+
+adminTrigger.onclick = () => {
+    if (!isAdmin) {
+        const password = prompt("Nhập mật khẩu Admin của bạn:");
+        if (password === ADMIN_PASSWORD) {
+            isAdmin = true;
+            localStorage.setItem("isAdmin", "true");
+            alert("Đăng nhập Admin thành công! 🎉");
+            checkAdminUI();
+            location.reload();
+        } else if (password !== null) {
+            alert("Sai mật khẩu Admin rồi nhé! ❌");
+        }
+    } else {
+        if(confirm("Bạn có muốn thoát quyền Admin?")) {
+            isAdmin = false;
+            localStorage.setItem("isAdmin", "false");
+            checkAdminUI();
+            location.reload();
+        }
+    }
+};
+
+// ADMIN: Đổi câu hỏi trực tiếp trên Firebase
+document.getElementById("updateQuestionBtn").onclick = () => {
+    const newQ = document.getElementById("customQuestionInput").value.trim();
+    if (newQ) {
+        set(ref(db, "customQuestion"), newQ);
+        alert("Đã cập nhật câu hỏi mới! 🌸");
+    }
+};
+
+// ADMIN: Reset lại thời gian đếm (đếm lại từ đầu, từ thời điểm bấm)
+document.getElementById("resetTimerBtn").onclick = () => {
+    if (!isAdmin) return;
+    if (!loveStart) {
+        alert("Đồng hồ chưa bắt đầu đếm nên chưa cần reset nhé! 🌸");
+        return;
+    }
+    if (confirm("Admin có chắc chắn muốn RESET đồng hồ về 0 và đếm lại từ bây giờ không?")) {
+        set(loveRef, {
+            accepted: true,
+            startTime: Date.now(),
+            paused: false,
+            pausedAt: null,
+            totalPaused: 0
+        })
+        .then(() => alert("Đã reset thời gian thành công! 🔄"))
+        .catch(err => alert("Lỗi khi reset: " + err.message));
+    }
+};
+
+// Lắng nghe câu hỏi tùy chỉnh từ Admin
+onValue(ref(db, "customQuestion"), (snapshot) => {
+    const val = snapshot.val();
+    if(val && !loveStart) {
+        document.getElementById("questionText").innerHTML = val;
+    }
+});
+
+// ==================== CƠ CHẾ XÓA DỮ LIỆU DÀNH CHO ADMIN ====================
+document.getElementById("letterList").addEventListener("click", (e) => {
+    if (e.target && e.target.classList.contains("btn-delete-letter")) {
+        const key = e.target.getAttribute("data-key");
+        if (confirm("Admin ơi, bạn có chắc chắn muốn xóa bức thư này không?")) {
+            remove(ref(db, `letters/${key}`))
+                .then(() => alert("Đã xóa thư thành công!"))
+                .catch((err) => alert("Lỗi khi xóa thư: " + err.message));
+        }
+    }
+});
+
+document.getElementById("chatMessages").addEventListener("click", (e) => {
+    if (e.target && e.target.classList.contains("btn-delete-chat")) {
+        const key = e.target.getAttribute("data-key");
+        if (confirm("Admin ơi, bạn có chắc chắn muốn xóa tin nhắn này không?")) {
+            remove(ref(db, `messages/${key}`))
+                .then(() => alert("Đã xóa tin nhắn thành công!"))
+                .catch((err) => alert("Lỗi khi xóa tin nhắn: " + err.message));
+        }
+    }
+});
+
+// ==================== CÁC TÍNH NĂNG NGUYÊN BẢN ====================
+const questionText = document.getElementById("questionText");
+const yesBtn = document.getElementById("yesBtn");
+const noBtn = document.getElementById("noBtn");
+const loveTimer = document.getElementById("loveTimer");
+const onlineStatus = document.getElementById("onlineStatus");
+const sendBtn = document.getElementById("sendBtn");
+const messageInput = document.getElementById("messageInput");
+const chatMessages = document.getElementById("chatMessages");
+const nicknameInput = document.getElementById("nicknameInput");
+const bgMusic = document.getElementById("bgMusic");
+const letterInput = document.getElementById("letterInput");
+const sendLetterBtn = document.getElementById("sendLetterBtn");
+const letterList = document.getElementById("letterList");
+const pauseTimerBtn = document.getElementById("pauseTimerBtn");
+const loveStartLine = document.getElementById("loveStartLine");
+const loveCounter = document.getElementById("loveCounter");
+
+const myId = sessionStorage.getItem("myUserId") || "user_" + Math.random().toString(36).slice(2) + "_" + Date.now();
+sessionStorage.setItem("myUserId", myId);
+
+let myName = localStorage.getItem("nickname") || "Người bí ẩn 💖";
+nicknameInput.value = myName;
+
+nicknameInput.addEventListener("input", () => {
+    myName = nicknameInput.value.trim();
+    if(myName === "") myName = "Người bí ẩn 💖";
+    localStorage.setItem("nickname", myName);
+});
+
+window.addEventListener("load", () => {
+    bgMusic.volume = 0.2;
+    bgMusic.play().catch(() => {
+        document.body.addEventListener("click", () => { bgMusic.play(); }, { once: true });
+    });
+});
+
+function createHeart(){
+    const heart = document.createElement("div");
+    heart.classList.add("heart");
+    heart.innerHTML = "❤️";
+    const leftPercent = Math.random() * 100;
+    heart.style.left = leftPercent + "vw";
+    // Tim rơi ở nửa đen (bên trái) => màu xám, không chìm vào nền đen
+    if (leftPercent < 50) heart.classList.add("heart-gray");
+    heart.style.fontSize = Math.random() * 20 + 15 + "px";
+    heart.style.animationDuration = Math.random() * 3 + 3 + "s";
+    document.body.appendChild(heart);
+    setTimeout(() => { heart.remove(); }, 7000);
+}
+setInterval(createHeart, 200);
+
+const questions = [
+    "Tôi làm web này cho cậu đó, Cậu thấy web này cute chứ? 😳",
+    "Làm như này cậu thấy vui không? 🌸",
+    "Cậu có bất ngờ không? 💖",
+    "Cậu đồng ý làm người yêu tớ nhóo❤️"
+];
+let currentQuestion = 0;
+let loveStart = null;
+let timerStarted = false;
+
+// Trạng thái tạm dừng (đồng bộ realtime qua Firebase)
+let isPaused = false;
+let pausedAt = null;      // thời điểm bắt đầu tạm dừng
+let totalPaused = 0;      // tổng thời gian đã tạm dừng trước đó (ms)
+
+function applyPausedUI() {
+    document.body.classList.toggle("paused", isPaused);
+    if (isPaused) {
+        pauseTimerBtn.innerHTML = "▶️ BẤM VÀO ĐÂY ĐỂ TIẾP TỤC ĐẾM THỜI GIAN";
+        pauseTimerBtn.classList.add("is-paused");
+    } else {
+        pauseTimerBtn.innerHTML = "BẤM VÀO ĐÂY NẾU BẠN MUỐN NGƯNG ĐẾM THỜI GIAN";
+        pauseTimerBtn.classList.remove("is-paused");
+    }
+}
+
+onValue(loveRef, (snapshot) => {
+    const data = snapshot.val();
+    if(data && data.accepted){
+        loveStart = data.startTime;
+        isPaused = data.paused === true;
+        pausedAt = data.pausedAt ? Number(data.pausedAt) : null;
+        totalPaused = Number(data.totalPaused || 0);
+
+        applyPausedUI();
+
+        questionText.innerHTML = "CHÚNG MÌNH ĐÃ THÀNH NGƯỜI DƯNG";
+        yesBtn.style.display = "none";
+        noBtn.style.display = "none";
+        loveTimer.style.display = "block";
+        if(!timerStarted){
+            timerStarted = true;
+            setInterval(updateLoveTimer, 1000);
+        }
+        updateLoveTimer();
+    }
+});
+
+// Nút Tạm dừng / Tiếp tục đếm thời gian
+pauseTimerBtn.onclick = () => {
+    if (!loveStart) {
+        alert("Đồng hồ chưa bắt đầu đếm nên chưa tạm dừng được nhé 🌸");
+        return;
+    }
+    const now = Date.now();
+    if (!isPaused) {
+        // TẠM DỪNG: chỉ ghi lại thời điểm dừng, KHÔNG reset
+        update(loveRef, { paused: true, pausedAt: now });
+    } else {
+        // TIẾP TỤC: cộng thời gian đã dừng vào tổng để đồng hồ chạy tiếp đúng chỗ cũ
+        const added = pausedAt ? (now - pausedAt) : 0;
+        update(loveRef, { paused: false, pausedAt: null, totalPaused: totalPaused + added });
+    }
+};
+
+function setupNoButtonRun() {
+    noBtn.onmouseover = moveNoButton;
+    noBtn.ontouchstart = (e) => { e.preventDefault(); moveNoButton(); };
+    noBtn.onclick = (e) => { e.preventDefault(); };
+}
+
+function moveNoButton(){
+    noBtn.style.position = "fixed";
+    const randomX = Math.floor(Math.random() * 70) + 10;
+    const randomY = Math.floor(Math.random() * 70) + 10;
+    noBtn.style.left = randomX + "vw";
+    noBtn.style.top = randomY + "vh";
+}
+
+yesBtn.onclick = function(){
+    if(currentQuestion === 3){
+        const now = new Date().getTime();
+        set(loveRef, { accepted: true, startTime: now, paused: false, pausedAt: null, totalPaused: 0 });
+        return;
+    }
+    currentQuestion++;
+    questionText.innerHTML = questions[currentQuestion];
+    if(currentQuestion === 3){
+        yesBtn.innerHTML = "Đồng ý ❤️";
+        noBtn.innerHTML = "Không đồng ý 💔";
+        setupNoButtonRun();
+    }
+};
+
+noBtn.onclick = function(){
+    if(currentQuestion === 3) return;
+    currentQuestion++;
+    questionText.innerHTML = questions[currentQuestion];
+    if(currentQuestion === 3){
+        yesBtn.innerHTML = "Đồng ý ❤️";
+        noBtn.innerHTML = "Không đồng ý 💔";
+        setupNoButtonRun();
+    }
+};
+
+function updateLoveTimer(){
+    if(!loveStart) return;
+    // Nếu đang tạm dừng thì đóng băng tại thời điểm pausedAt
+    const reference = (isPaused && pausedAt) ? pausedAt : Date.now();
+    let diff = reference - Number(loveStart) - totalPaused;
+    if (diff < 0) diff = 0;
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+    const startDate = new Date(Number(loveStart));
+
+    loveStartLine.innerHTML = `ĐÃ TỪNG YÊU TỪ: ${startDate.getDate()}/${startDate.getMonth() + 1}/${startDate.getFullYear()}`;
+
+    loveCounter.innerHTML = `
+    💞 Đã bị lừa dối trong:<br>
+    ${days} ngày ${hours} giờ ${minutes} phút ${seconds} giây 💞
+    ${isPaused ? "<br><span style='font-size:18px;opacity:0.8;'>⏸️ Đang tạm dừng</span>" : ""}
+    `;
+}
+
+// Online Realtime
+const myOnlineRef = ref(db, "onlineUsers/" + myId);
+set(myOnlineRef, { online: true, time: Date.now() });
+onDisconnect(myOnlineRef).remove();
+
+onValue(ref(db, "onlineUsers"), (snapshot) => {
+    const data = snapshot.val();
+    if(!data){ onlineStatus.innerHTML = "⚪ Không có ai online"; return; }
+    const count = Object.keys(data).length;
+    onlineStatus.innerHTML = count === 1 ? "🟢 Có 1 người đang online" : `🟢 Có ${count} người đang online`;
+});
+
+// Gửi thư
+if(sendLetterBtn) {
+    sendLetterBtn.onclick = () => {
+        const content = letterInput.value.trim();
+        if(content === "") return;
+
+        push(letterRef, {
+            from: myName,
+            text: content,
+            time: Date.now()
+        });
+
+        letterInput.value = "";
+        alert("Thư của bạn đã bay vèo vào hòm thư bí mật rồi nhé! 💌");
+    };
+}
+
+// Lắng nghe danh sách thư + Sinh nút xóa chuẩn
+onValue(letterRef, (snapshot) => {
+    if(!letterList) return;
+    letterList.innerHTML = "";
+    const data = snapshot.val();
+    if(!data) {
+        letterList.innerHTML = "<div style='text-align:center; opacity:0.6; font-size:14px; margin-top:20px; color:#666;'>Chưa có bức thư nào được gửi... 🥺</div>";
+        return;
+    }
+    
+    Object.keys(data)
+    .sort((a,b)=> data[b].time - data[a].time) 
+    .forEach(key => {
+        const lettr = data[key];
+        const d = new Date(lettr.time);
+        const dateStr = `${d.getDate()}/${d.getMonth()+1} lúc ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        
+        const deleteBtnHtml = isAdmin ? `<button class="btn-delete-admin btn-delete-letter" data-key="${key}">🗑️ Xóa</button>` : '';
+
+        const div = document.createElement("div");
+        div.classList.add("letter-item");
+        div.innerHTML = `
+            ${deleteBtnHtml}
+            <div class="letter-from">✉️ Thư gửi từ: ${lettr.from}</div>
+            <div class="letter-content">${lettr.text}</div>
+            <div class="letter-time">🕒 Gửi ngày ${dateStr}</div>
+        `;
+        letterList.appendChild(div);
+    });
+});
+
+// Gửi Chat Realtime
+sendBtn.onclick = () => {
+    const text = messageInput.value.trim();
+    if(text === "") return;
+
+    bgMusic.volume = 0.05;
+    push(chatRef, {
+        senderId: myId,
+        name: myName,
+        text: text,
+        time: Date.now(),
+        status: "Đã gửi 💌"
+    });
+
+    messageInput.value = "";
+    setTimeout(() => { bgMusic.volume = 0.2; }, 3000);
+};
+
+messageInput.addEventListener("keypress", (e) => {
+    if(e.key === "Enter") sendBtn.click();
+});
+
+// Lắng nghe Chat + Sinh nút xóa chuẩn
+onValue(chatRef, (snapshot) => {
+    chatMessages.innerHTML = "";
+    const data = snapshot.val();
+    if(!data) return;
+    
+    Object.keys(data).forEach(msgKey => {
+        const msg = data[msgKey];
+        
+        if (msg.senderId !== myId && msg.status === "Đã gửi 💌" && document.visibilityState === 'visible') {
+            update(ref(db, `messages/${msgKey}`), { status: "Đã xem 👀" });
+        }
+
+        const msgTime = new Date(msg.time);
+        const hours = String(msgTime.getHours()).padStart(2, '0');
+        const minutes = String(msgTime.getMinutes()).padStart(2, '0');
+        
+        const deleteBtnHtml = isAdmin ? `<button class="btn-delete-admin btn-delete-chat" data-key="${msgKey}">🗑️ Xóa</button>` : '';
+
+        const div = document.createElement("div");
+        div.classList.add("message-item");
+        div.innerHTML = `
+            ${deleteBtnHtml}
+            <div class="message-name">💖 ${msg.name}</div>
+            <div>${msg.text}</div>
+            <div class="message-status">🕒 ${hours}:${minutes} • ${msg.status || 'Đã gửi 💌'}</div>
+        `;
+        chatMessages.appendChild(div);
+    });
+    
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+});
+</script>
+</body>
+</html>
