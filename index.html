@@ -1120,7 +1120,7 @@ onValue(loveRef, (snapshot) => {
 
         applyPausedUI();
 
-        questionText.innerHTML = "💖 Chúng mình đã trở thành người đặc biệt của nhau 💖";
+        questionText.innerHTML = "CHÚNG MÌNH ĐÃ THÀNH NGƯỜI DƯNG";
         yesBtn.style.display = "none";
         noBtn.style.display = "none";
         loveTimer.style.display = "block";
@@ -1202,10 +1202,10 @@ function updateLoveTimer(){
     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
     const startDate = new Date(Number(loveStart));
 
-    loveStartLine.innerHTML = `💖 Yêu nhau từ: ${startDate.getDate()}/${startDate.getMonth() + 1}/${startDate.getFullYear()}`;
+    loveStartLine.innerHTML = `ĐÃ TỪNG YÊU TỪ: ${startDate.getDate()}/${startDate.getMonth() + 1}/${startDate.getFullYear()}`;
 
     loveCounter.innerHTML = `
-    💞 Đã tin tưởng nhau:<br>
+    💞 Đã bị lừa dối trong:<br>
     ${days} ngày ${hours} giờ ${minutes} phút ${seconds} giây 💞
     ${isPaused ? "<br><span style='font-size:18px;opacity:0.8;'>⏸️ Đang tạm dừng</span>" : ""}
     `;
