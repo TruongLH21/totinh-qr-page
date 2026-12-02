@@ -342,6 +342,26 @@ button:hover{
     font-size: 18px;
 }
 
+/* MÀN HÌNH CẢNH BÁO SAU KHI MỞ KHÓA */
+.warning-screen {
+    display: none;
+    padding: 40px 15px;
+    text-align: center;
+    font-size: 34px;
+    font-weight: 900;
+    line-height: 1.4;
+    color: #ff2d2d;
+    text-shadow: 0 0 15px rgba(255,0,0,0.7), 0 0 30px rgba(0,0,0,0.8);
+    background: rgba(0,0,0,0.75);
+    border-radius: 20px;
+    border: 3px solid #ff2d2d;
+    animation: warnPulse 1s ease-in-out infinite alternate;
+}
+@keyframes warnPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.04); }
+}
+
 /* KHU VỰC THƯ KHI MỞ KHÓA */
 .letter-content-area {
     display: none;
@@ -568,6 +588,7 @@ body.paused .heart{
     .main h1{ font-size:38px; }
     .survey-cell{ font-size:12px; padding:6px 2px; }
     #pauseTimerBtn{ font-size:20px; }
+    .warning-screen{ font-size:26px; }
 }
 </style>
 </head>
@@ -598,7 +619,7 @@ body.paused .heart{
     <h1>❤️ Gửi Đến Cậu ❤️</h1>
     <p>Chào mừng đến ngôi nhà trái tim của tuiii 💞</p>
 
-    <!-- KHUNG 1: HÔM NAY BẠN THẾ NÀO? -->
+    <!-- KHUNG KHẢO SÁT: HÔM NAY BẠN THẾ NÀO? -->
     <div class="survey-frame" id="todayFrame">
         <h2>Hôm nay bạn thế nào?</h2>
 
@@ -622,24 +643,11 @@ body.paused .heart{
             </div>
         </div>
         <div class="survey-note">Mỗi ô chỉ tích được 1 lựa chọn</div>
-    </div>
-
-    <!-- KHUNG 2: TƯƠNG LAI CHÚNG TA NHƯ NÀO? -->
-    <div class="survey-frame" id="futureFrame">
-        <h2>Tương lai chúng ta như nào?</h2>
-        <div class="survey-box">
-            <div class="survey-row">
-                <div class="survey-cell"><label><input type="checkbox" class="grp-future" value="Tệ"> Tệ</label></div>
-                <div class="survey-cell"><label><input type="checkbox" class="grp-future" value="Bình thường"> Bình thường</label></div>
-                <div class="survey-cell"><label><input type="checkbox" class="grp-future" value="Tốt"> Tốt</label></div>
-                <div class="survey-cell"><label><input type="checkbox" class="grp-future" value="Tôi mong cả 2 chúng ta đều đến được với nhau trong tương lai gần"> Tôi mong cả 2 chúng ta đều đến được với nhau trong tương lai gần</label></div>
-            </div>
-        </div>
         <button id="surveySendBtn">Gửi 💌</button>
     </div>
 
     <div class="gallery">
-        <img src="IMG_20260329_210144.jpg" alt="Gallery Image">
+        <img src="C:\Users\Admin\Downloads\1796209742933_207198773623353637_8097174234261175707_66d501706a0643da1d84e4361cf48c53.jpg" alt="Gallery Image">
     </div>
 
     <h2 id="questionText">Tôi làm web này cho cậu đó, Cậu thấy web này cute chứ? 😳</h2>
@@ -683,7 +691,7 @@ body.paused .heart{
 
         <!-- Máy Bấm Số Mở Khóa -->
         <div id="letterLockScreen" class="keypad-lock-screen">
-            <div class="keypad-title">HÃY ĐIỀN NGÀY THÁNG NĂM SINH NGƯỜI TÔI YÊU THƯƠNG 🔒</div>
+            <div class="keypad-title">HÃY ĐIỀN NGÀY SINH CỦA TAO 🔒</div>
             <div class="keypad-example">VÍ DỤ 01012027</div>
             
             <div id="keypadDisplay" class="keypad-display">____</div>
@@ -703,6 +711,9 @@ body.paused .heart{
                 <button class="keypad-btn action-btn" onclick="unlockLetterBox()">🔓</button>
             </div>
         </div>
+
+        <!-- Dòng chữ cảnh báo hiện ra sau khi nhập đúng mật khẩu -->
+        <div id="warningScreen" class="warning-screen">NGƯỜI NGOÀI KHÔNG NÊN VÀO ĐÂY NỮA</div>
 
         <!-- Khung Nội Dung Thư (Xem & Gửi Thư) -->
         <div id="letterContentArea" class="letter-content-area">
@@ -817,7 +828,7 @@ const loveRef = ref(db, "loveRoom");
 const chatRef = ref(db, "messages");
 const letterRef = ref(db, "letters");
 
-// ==================== KHẢO SÁT: HÔM NAY BẠN THẾ NÀO? / TƯƠNG LAI ====================
+// ==================== KHẢO SÁT: HÔM NAY BẠN THẾ NÀO? ====================
 // (Logic "mỗi ô chỉ tích 1 lựa chọn" nằm ở script riêng phía trên để luôn hoạt động)
 
 function getChecked(className) {
@@ -830,14 +841,9 @@ const surveySendBtn = document.getElementById("surveySendBtn");
 surveySendBtn.onclick = () => {
     const health = getChecked("grp-health");
     const mood = getChecked("grp-mood");
-    const future = getChecked("grp-future");
 
     if (health.length === 0 || mood.length === 0) {
         alert("Hãy tích đủ cả Sức khỏe và Tâm trạng nhé 🌸");
-        return;
-    }
-    if (future.length === 0) {
-        alert("Hãy tích ít nhất 1 ô ở mục 'Tương lai chúng ta như nào?' nhé 💖");
         return;
     }
 
@@ -848,9 +854,7 @@ surveySendBtn.onclick = () => {
         "Người gửi: " + nick + "\n\n" +
         "HÔM NAY BẠN THẾ NÀO?\n" +
         "- Sức khỏe: " + health.join(", ") + "\n" +
-        "- Tâm trạng: " + mood.join(", ") + "\n\n" +
-        "TƯƠNG LAI CHÚNG TA NHƯ NÀO?\n" +
-        "- " + future.join("\n- ");
+        "- Tâm trạng: " + mood.join(", ");
 
     surveySendBtn.disabled = true;
     surveySendBtn.innerHTML = "Đang gửi...";
@@ -875,14 +879,16 @@ surveySendBtn.onclick = () => {
 };
 
 // ==================== CẤU HÌNH MẬT KHẨU HÒM THƯ ====================
-const LETTER_SECRET_PASS = "21072008"; 
+const LETTER_SECRET_PASS = "15092008"; 
 
 const letterLockScreen = document.getElementById("letterLockScreen");
 const letterContentArea = document.getElementById("letterContentArea");
+const warningScreen = document.getElementById("warningScreen");
 const keypadDisplay = document.getElementById("keypadDisplay");
 
 let enteredPin = "";
 
+// Đã mở khóa từ trước trong phiên này => vào thẳng nội dung thư
 if (sessionStorage.getItem("isLetterUnlocked") === "true") {
     letterLockScreen.style.display = "none";
     letterContentArea.style.display = "block";
@@ -912,8 +918,13 @@ window.unlockLetterBox = () => {
     if (enteredPin === LETTER_SECRET_PASS) {
         sessionStorage.setItem("isLetterUnlocked", "true");
         letterLockScreen.style.display = "none";
-        letterContentArea.style.display = "block";
-        alert("Mở khóa hòm thư thành công! 💖");
+
+        // Hiện dòng chữ cảnh báo lớn trước, vài giây sau mới hiện nội dung thư
+        warningScreen.style.display = "block";
+        setTimeout(() => {
+            warningScreen.style.display = "none";
+            letterContentArea.style.display = "block";
+        }, 3500);
     } else {
         alert("Sai mật khẩu rồi nè! Thử lại nhé 🌸");
         enteredPin = "";
