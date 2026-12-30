@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For You ❤️</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Nunito,"Segoe UI",Arial,sans-serif;background:#ffc2da;color:#8a1c50;min-height:100vh;overflow-x:hidden}
+#bg,#fx{position:fixed;inset:0;pointer-events:none}
+#bg{z-index:0;background-color:#ffc2da}
+#fx{z-index:1;overflow:hidden}
+.fall{position:absolute;top:-60px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(35deg)}}
+.wrap{position:relative;z-index:2;width:92%;max-width:640px;margin:auto;padding:30px 0 80px;text-align:center}
+h1{font-size:36px;margin-bottom:14px;color:#c2185b;text-shadow:0 2px 0 #fff}
+h2{font-size:20px;margin-bottom:14px}
+.card{background:rgba(255,255,255,.9);border:3px solid #ff8fbc;border-radius:24px;padding:18px;margin-bottom:18px;box-shadow:0 8px 20px rgba(194,24,91,.18)}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:40px;padding:12px 20px;background:#e83e83;color:#fff}
+input[type=text],textarea{font:inherit;width:100%;padding:11px;border:2px solid #ffb3d1;border-radius:14px;outline-color:#e83e83}
+.hide{display:none!important}
+
+/* Nút T vào thẳng trang chính */
+#skipBtn{position:fixed;left:12px;top:12px;width:34px;height:34px;padding:0;border-radius:50%;font-size:15px;background:#8a1c50;z-index:21}
+
+/* Trang câu hỏi */
+.q{text-align:left}
+.q label{display:flex;gap:10px;align-items:center;padding:9px 4px;cursor:pointer}
+.q input[type=radio]{width:20px;height:20px;accent-color:#e83e83;flex-shrink:0}
+.q .other{margin-top:4px}
+#dial{width:220px;max-width:100%;touch-action:none;cursor:pointer;display:block;margin:auto}
+
+/* Trang chủ */
+#photo{width:240px;height:240px;object-fit:cover;border-radius:28px;border:5px solid #fff;box-shadow:0 8px 24px rgba(194,24,91,.35);margin-bottom:18px}
+#counter{font-size:22px;font-weight:700;line-height:1.7;margin:10px 0}
+#pauseBtn{width:100%;border-radius:20px}
+
+/* Nhạc */
+#musicTab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:20;border-radius:20px 0 0 20px;font-size:24px;padding:10px;width:80px}
+#musicTab small{display:block;font-size:11px;line-height:1.3}
+#drawer{position:fixed;right:0;top:50%;z-index:19;width:min(330px,88vw);max-height:80vh;overflow:auto;transform:translate(105%,-50%) scale(.85);transition:.45s cubic-bezier(.3,1.4,.6,1);margin:0;border-radius:26px 0 0 26px;visibility:hidden}
+#drawer.open{transform:translate(-80px,-50%) scale(1);visibility:visible}
+@media(max-width:480px){#drawer{width:calc(100vw - 88px)}}
+.song{display:flex;gap:6px;margin-bottom:10px}
+.song .play{flex:1;text-align:left;background:#ffe0ed;color:#8a1c50}
+.song .play.on{background:#e83e83;color:#fff}
+.perm{font-size:12px;padding:6px 10px;background:#8a1c50}
+#songMsg{font-weight:700;min-height:20px;text-align:center}
+
+/* Hòm thư + chat */
+#pin{font-size:26px;letter-spacing:5px;margin:10px;min-height:36px}
+#keys{display:grid;grid-template-columns:repeat(3,62px);gap:10px;justify-content:center}
+#keys button{width:62px;height:62px;padding:0;font-size:21px}
+.list{height:260px;overflow-y:auto;text-align:left;background:#fff0f6;border-radius:16px;padding:10px;margin-bottom:10px}
+.item{background:#fff;border-left:4px solid #e83e83;border-radius:12px;padding:10px;margin-bottom:8px;overflow-wrap:anywhere;white-space:pre-wrap}
+.item small{display:block;opacity:.65;font-size:11px}
+.del{float:right;font-size:11px;padding:3px 8px;background:#d32f2f}
+#adminBtn{position:fixed;left:12px;bottom:12px;z-index:21;font-size:12px;padding:8px 14px;background:#8a1c50}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="fx"></div>
+
+<!-- ===== TRANG CÂU HỎI ===== -->
+<div id="surveyPage" class="wrap">
+    <button id="skipBtn" type="button" aria-label="Vào thẳng trang chính">T</button>
+    <div class="card"><h2>TRẢ LỜI ĐỦ 6 CÂU MỚI CÓ THỂ SANG TRANG CHỦ CHÍNH</h2><h1>HÔM NAY BẠN THẾ NÀO?</h1></div>
+    <div id="questions"></div>
+    <div class="card">
+        <h2>Câu 6: Tỷ lệ chúng ta quay lại là bao nhiêu %?</h2>
+        <svg id="dial" viewBox="0 0 200 200" tabindex="0" role="slider" aria-label="Phần trăm" aria-valuemin="0" aria-valuemax="100">
+            <circle cx="100" cy="100" r="80" fill="#fff" stroke="#ffd1e3" stroke-width="18"/>
+            <circle id="arc" cx="100" cy="100" r="80" fill="none" stroke="#e83e83" stroke-width="18" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/>
+            <circle id="knob" cx="100" cy="20" r="12" fill="#fff" stroke="#c2185b" stroke-width="4"/>
+            <text id="pct" x="100" y="113" text-anchor="middle" font-size="38" font-weight="800" fill="#c2185b">?%</text>
+        </svg>
+        <p>Kéo quanh vòng tròn để chọn số</p>
+    </div>
+    <button id="submitSurvey">Gửi câu trả lời cho tớ 💌</button>
+</div>
+
+<!-- ===== TRANG CHỦ ===== -->
+<div id="mainPage" class="wrap hide">
+    <h1>❤️ Gửi Đến Cậu ❤️</h1>
+    <p style="margin-bottom:16px;font-weight:700">Chào mừng đến ngôi nhà trái tim của tuiii 💞</p>
+    <img id="photo" src="1796209742933_207198773623353637_8097174234261175707_66d501706a0643da1d84e4361cf48c53.jpg" alt="Ảnh kỷ niệm">
+
+    <div id="ask" class="card">
+        <h2 id="questionText">Tôi làm web này cho cậu đó, Cậu thấy web này cute chứ? 😳</h2>
+        <div id="answerBtns"><button id="yesBtn">Có 💖</button> <button id="noBtn" style="background:#444">Không 💔</button></div>
+    </div>
+
+    <div id="timer" class="card hide">
+        <div id="startLine"></div>
+        <button id="pauseBtn"></button>
+        <div id="counter"></div>
+    </div>
+    <p id="online">🟢 Đang kết nối realtime...</p>
+    <input type="text" id="nick" placeholder="Nhập biệt danh của bạn 💖" style="max-width:260px;text-align:center;margin:12px 0 18px">
+
+    <div id="adminPanel" class="card hide">
+        <h2>👑 Admin</h2>
+        <p style="margin-bottom:10px">Mở nút 🎵 để cấp hoặc thu quyền từng bài.</p>
+        <input type="text" id="customQ" placeholder="Nhập câu hỏi mới...">
+        <button id="updateQ" style="margin:8px 0 14px">Đổi câu hỏi</button><br>
+        <button id="resetBtn">🔄 Reset lại thời gian (đếm lại từ đầu)</button>
+
+        <h2 style="margin-top:18px">👀 Lịch sử truy cập (IP)</h2>
+        <div id="visitList" class="list">Đang tải lịch sử...</div>
+    </div>
+
+    <div class="card">
+        <h2>💌 Hòm Thư Kỷ Niệm</h2>
+        <div id="lock">
+            <b>HÃY ĐIỀN SINH NHẬT CỦA TÔI 🔒</b><br><i>VÍ DỤ 01012027</i>
+            <div id="pin">____</div>
+            <div id="keys"></div>
+        </div>
+        <div id="letterArea" class="hide">
+            <div id="letterList" class="list"></div>
+            <textarea id="letterInput" rows="3" placeholder="Viết những lời muốn nhắn gửi vào đây nheee... 🌸"></textarea>
+            <button id="letterSend">Gửi thư ngay ✉️</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>💬 Chat realtime</h2>
+        <div id="chat" class="list"></div>
+        <div style="display:flex;gap:8px"><input type="text" id="msg" placeholder="Nhắn gì đó..."><button id="msgSend">Gửi 💖</button></div>
+    </div>
+</div>
+
+<button id="musicTab" class="hide">🎵<small>muốn nghe nhạc khác</small></button>
+<div id="drawer" class="card"><h2>Chọn bài hát</h2><div id="songs"></div><p id="songMsg"></p></div>
+<button id="adminBtn" class="hide">🔑 Kích hoạt Admin</button>
+
+<script>
+/* ===== TÊN FILE NHẠC: đổi cho đúng với file bạn tải lên ===== */
+const BG_FILE = "50-nam-ve-sau.mp3";
+const SONGS = [
+    ["Một đời", "mot-doi.mp3.mp3"],
+    ["Exit Sign", "exit-sign.mp3"],
+    ["Bài hát tôi viết", "bai-hat-toi-viet.mp3"],
+    ["Podcast 17/11/2026", "podcast-17-11-2026.mp3"]
+];
+const MAIL = { key:"Xc-bQOJvrT9ComeWv", service:"nguyentruongx29@gmail.co", template:"template_kx0h4e2", to:"truongdaumoix29@gmail.com" };
+const SKIP_PASS = "152108";
+
+/* ===== DANH SÁCH IP QUEN (có thể điền sẵn hoặc bấm "Đặt tên" trong bảng Admin) ===== */
+const KNOWN_IPS = {
+    // "113.161.12.34": "Người ấy 💖"
+};
+
+if (window.emailjs) emailjs.init(MAIL.key);
+function sendMail(message) {
+    if (!window.emailjs) return Promise.reject(new Error("EmailJS chưa tải"));
+    return emailjs.send(MAIL.service, MAIL.template, { to_email:MAIL.to, message,
+        access_time:new Date().toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}) });
+}
+const $ = id => document.getElementById(id);
+
+/* ===== LẤY ĐỊA CHỈ IP & CHI TIẾT THIẾT BỊ ===== */
+const ipKey = ip => String(ip || "unknown").replace(/[.#$\[\]\/]/g, "_");
+const IPHONE_MODELS = {
+    "320x568@2": "5s / SE 1",
+    "375x667@2": "6 / 7 / 8 / SE 2-3",
+    "414x736@3": "6 / 7 / 8 Plus",
+    "375x812@3": "X / XS / 11 Pro / 12-13 mini",
+    "414x896@2": "XR / 11",
+    "414x896@3": "XS Max / 11 Pro Max",
+    "390x844@3": "12 / 13 / 14 / 12-13 Pro",
+    "428x926@3": "12-13 Pro Max / 14 Plus",
+    "393x852@3": "14 Pro / 15 / 15 Pro / 16",
+    "430x932@3": "14 Pro Max / 15 Plus / 15 Pro Max / 16 Plus",
+    "402x874@3": "16 Pro / 17",
+    "440x956@3": "16 Pro Max / 17 Pro Max"
+};
+
+async function getDeviceInfo() {
+    const ua = navigator.userAgent || "";
+    const w = Math.min(screen.width, screen.height);
+    const h = Math.max(screen.width, screen.height);
+    const dpr = Math.round(window.devicePixelRatio || 1);
+
+    let app = "Trình duyệt";
+    if (/Zalo/i.test(ua)) app = "Zalo";
+    else if (/Messenger|Orca/i.test(ua)) app = "Messenger";
+    else if (/FBAN|FBAV/i.test(ua)) app = "Facebook";
+    else if (/Instagram/i.test(ua)) app = "Instagram";
+    else if (/BytedanceWebview|TikTok|musical_ly/i.test(ua)) app = "TikTok";
+    else if (/coc_coc_browser/i.test(ua)) app = "Cốc Cốc";
+    else if (/Edg/i.test(ua)) app = "Edge";
+    else if (/Firefox|FxiOS/i.test(ua)) app = "Firefox";
+    else if (/Chrome|CriOS/i.test(ua)) app = "Chrome";
+    else if (/Safari/i.test(ua)) app = "Safari";
+
+    let hints = {};
+    try {
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+            hints = await navigator.userAgentData.getHighEntropyValues(["model", "platform", "platformVersion"]);
+        }
+    } catch {}
+
+    let device = "Không rõ thiết bị";
+    if (/iPhone/i.test(ua)) {
+        const v = ua.match(/OS (\d+[_\d]*)/);
+        const ios = v ? "iOS " + v[1].replace(/_/g, ".") : "iOS";
+        const guess = IPHONE_MODELS[`${w}x${h}@${dpr}`];
+        device = guess ? `iPhone (nhóm ${guess}) • ${ios}` : `iPhone (${w}x${h}) • ${ios}`;
+    } else if (/iPad/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+        const v = ua.match(/OS (\d+[_\d]*)/);
+        const ios = v ? "iPadOS " + v[1].replace(/_/g, ".") : "iPadOS";
+        device = `iPad (${w}x${h}) • ${ios}`;
+    } else if (/Android/i.test(ua)) {
+        const vMatch = ua.match(/Android\s*([\d.]+)/i);
+        const ver = hints.platformVersion ? hints.platformVersion.split(".")[0] : (vMatch ? vMatch[1] : "");
+        let model = (hints.model || "").trim();
+        if (!model) {
+            const m = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build\/|\))/i);
+            if (m && m[1] && m[1].trim() !== "K" && !/^wv$/i.test(m[1].trim())) model = m[1].trim();
+        }
+        device = `Android${ver ? " " + ver : ""}${model ? " • " + model : ""}`;
+    } else if (/Windows/i.test(ua)) {
+        const major = parseInt((hints.platformVersion || "").split(".")[0], 10);
+        device = major >= 13 ? "Windows 11" : (/Windows NT 10/i.test(ua) ? "Windows 10/11" : "Windows");
+    } else if (/Macintosh|Mac OS X/i.test(ua)) {
+        device = "MacBook / macOS";
+    } else if (/Linux/i.test(ua)) {
+        device = "Linux";
+    }
+    return `${device} • ${app}`;
+}
+
+let visitorInfo = { ip: "Không lấy được IP", city: "", isp: "", device: "Đang nhận diện..." };
+let visitorLabel = "";
+
+async function fetchJson(url, ms = 4000) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), ms);
+    try {
+        const r = await fetch(url, { signal: c.signal });
+        return await r.json();
+    } finally { clearTimeout(t); }
+}
+
+const visitorReady = (async () => {
+    const [dev] = await Promise.all([
+        getDeviceInfo().catch(() => "Không rõ thiết bị"),
+        (async () => {
+            try {
+                const d = await fetchJson("https://ipwho.is/");
+                if (d && d.ip) {
+                    visitorInfo.ip = d.ip;
+                    visitorInfo.city = [d.city, d.region, d.country].filter(Boolean).join(", ");
+                    visitorInfo.isp = (d.connection && d.connection.isp) || "";
+                    return;
+                }
+            } catch {}
+            try {
+                const d = await fetchJson("https://api.ipify.org?format=json");
+                if (d && d.ip) visitorInfo.ip = d.ip;
+            } catch {}
+        })()
+    ]);
+    visitorInfo.device = dev;
+    return visitorInfo;
+})();
+
+/* ===== HÌNH NỀN VÀ HÌNH RƠI (nhân vật tự vẽ) ===== */
+const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60">${body}</svg>`;
+const face = '<circle cx="23" cy="33" r="3" fill="#6b1740"/><circle cx="37" cy="33" r="3" fill="#6b1740"/><path d="M25 40q5 5 10 0" fill="none" stroke="#6b1740" stroke-width="2"/><circle cx="17" cy="39" r="3" fill="#ff8fb5"/><circle cx="43" cy="39" r="3" fill="#ff8fb5"/>';
+const berry = svg('<path d="M30 56C14 48 6 34 8 24c3-11 17-10 22-6 5-4 19-5 22 6 2 10-6 24-22 32z" fill="#ff6f91"/><path d="M18 17l12 3 12-3-7-4-2-8-6 8z" fill="#5bbd72"/>' + face);
+const cloud = svg('<path d="M14 50a12 12 0 01-1-23 17 17 0 0133-3 14 14 0 011 26z" fill="#fff" stroke="#ffa6ca" stroke-width="2"/>' + face);
+const heart = svg('<path d="M30 52C10 38 6 30 6 21c0-12 17-17 24-5 7-12 24-7 24 5 0 9-4 17-24 31z" fill="#ff5c9a"/>');
+const uri = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+let bgMode = "";
+function setBg(mode) {
+    if (mode === bgMode) return;
+    bgMode = mode;
+    const b = $("bg").style;
+    if (mode === "hearts") { b.backgroundImage = uri(heart.replace('<path','<path opacity=".55" transform="translate(15 15) scale(.5)"')); b.backgroundSize = "46px"; }
+    else { b.backgroundImage = uri(berry) + "," + uri(cloud); b.backgroundSize = "130px,130px"; b.backgroundPosition = "0 0,65px 65px"; }
+}
+setBg("friends");
+setInterval(() => {
+    if (document.hidden) return;
+    const d = document.createElement("div");
+    d.className = "fall";
+    d.innerHTML = bgMode === "hearts" ? heart : (Math.random() < .5 ? berry : cloud);
+    const size = 22 + Math.random() * 22;
+    d.firstChild.setAttribute("width", size); d.firstChild.setAttribute("height", size);
+    d.style.left = Math.random() * 95 + "vw";
+    d.style.animationDuration = 5 + Math.random() * 4 + "s";
+    $("fx").appendChild(d);
+    setTimeout(() => d.remove(), 9000);
+}, 450);
+
+/* ===== 5 CÂU HỎI + VÒNG % ===== */
+const QUESTIONS = [
+    ["Sức khỏe hôm nay của bạn?", ["Khỏe","Bình thường","Ốm","Tới ngày"]],
+    ["Tâm trạng bạn hôm nay thế nào?", ["Tốt","Bình thường","Tệ"]],
+    ["Mối quan hệ của bạn với người ta như nào?", ["Hạnh phúc","Bình thường","Không ổn lắm","Đang chán"]],
+    ["Mối quan hệ chúng ta như nào?", ["Có khả năng sẽ làm lại được nếu thay đổi","Bình thường","Tệ","Không muốn làm lại bao giờ nữa"]],
+    ["Bạn muốn tôi thay đổi như nào không?", ["Có","Không"]]
+];
+$("questions").innerHTML = QUESTIONS.map(([q, opts], i) => `<div class="card q"><h2>Câu ${i+1}: ${q}</h2>` +
+    opts.concat("Khác:").map(o => `<label><input type="radio" name="q${i}" value="${o}">${o}</label>`).join("") +
+    `<input type="text" class="other hide" id="other${i}" placeholder="Viết câu trả lời của bạn..."></div>`).join("");
+$("questions").addEventListener("change", e => {
+    if (e.target.type !== "radio") return;
+    $("other" + e.target.name.slice(1)).classList.toggle("hide", e.target.value !== "Khác:");
+});
+
+let percent = null, dragging = false;
+function setPercent(v) {
+    percent = Math.max(0, Math.min(100, Math.round(v)));
+    const a = percent / 100 * 2 * Math.PI;
+    $("arc").setAttribute("stroke-dasharray", percent + " 100");
+    $("knob").setAttribute("cx", 100 + 80 * Math.sin(a));
+    $("knob").setAttribute("cy", 100 - 80 * Math.cos(a));
+    $("pct").textContent = percent + "%";
+    $("dial").setAttribute("aria-valuenow", percent);
+}
+function point(e) {
+    const r = $("dial").getBoundingClientRect();
+    let a = Math.atan2(e.clientX - r.left - r.width/2, -(e.clientY - r.top - r.height/2));
+    if (a < 0) a += 2 * Math.PI;
+    let v = a / (2 * Math.PI) * 100;
+    if (dragging && percent !== null && Math.abs(v - percent) > 50) v = percent > 50 ? 100 : 0;
+    setPercent(v);
+}
+$("dial").onpointerdown = e => { point(e); dragging = true; $("dial").setPointerCapture(e.pointerId); };
+$("dial").onpointermove = e => { if (dragging) point(e); };
+$("dial").onpointerup = $("dial").onpointercancel = () => dragging = false;
+$("dial").onkeydown = e => {
+    const step = { ArrowUp:1, ArrowRight:1, ArrowDown:-1, ArrowLeft:-1 }[e.key];
+    if (step) { e.preventDefault(); setPercent((percent || 0) + step); }
+};
+
+/* ===== NHẠC: mỗi lúc chỉ 1 bài ===== */
+const bg = new Audio(BG_FILE), player = new Audio();
+bg.loop = true; bg.volume = .25;
+let current = -1, allowed = {};
+const playBg = () => { if (current < 0) bg.play().catch(() => {}); };
+document.addEventListener("click", () => { if (bg.paused) playBg(); }, { once:true });
+
+function stopSong() {
+    player.pause();
+    current = -1;
+    drawSongs();
+    playBg();
+}
+player.onended = stopSong;
+
+function drawSongs() {
+    const admin = localStorage.getItem("isAdmin") === "true";
+    $("songs").innerHTML = "";
+    SONGS.forEach(([name], i) => {
+        const row = document.createElement("div");
+        row.className = "song";
+        const b = document.createElement("button");
+        b.className = "play" + (current === i ? " on" : "");
+        b.textContent = (current === i ? "⏸ " : "▶ ") + name;
+        b.onclick = e => { e.stopPropagation(); playSong(i); };
+        row.appendChild(b);
+        if (admin) {
+            const p = document.createElement("button");
+            p.className = "perm";
+            p.textContent = allowed[i] ? "✅ Đã cấp" : "🔒 Cấp quyền";
+            p.onclick = () => window.setPerm ? window.setPerm(i, !allowed[i]) : alert("Chưa kết nối được Firebase, hãy tải lại trang");
+            row.appendChild(p);
+        }
+        $("songs").appendChild(row);
+    });
+}
+function playSong(i) {
+    $("songMsg").textContent = "";
+    if (current === i) return stopSong();
+    if (!allowed[i]) {
+        $("songMsg").textContent = i === 2 ? "bài này chưa hoàn thiện" : "bài này hiện chủ web chưa muốn bạn nghe";
+        playBg();
+        return;
+    }
+    bg.pause();
+    current = i;
+    player.src = SONGS[i][1];
+    player.play().catch(err => {
+        if (err.name === "AbortError") return;
+        stopSong();
+        $("songMsg").textContent = "Không mở được file nhạc này";
+    });
+    drawSongs();
+}
+$("musicTab").onclick = () => $("drawer").classList.toggle("open");
+drawSongs();
+
+/* ===== VÀO TRANG CHỦ ===== */
+function openMain() {
+    $("surveyPage").classList.add("hide");
+    ["mainPage","musicTab","adminBtn"].forEach(id => $(id).classList.remove("hide"));
+    scrollTo(0, 0);
+}
+
+/* Tải lại do bật/thoát Admin thì ở lại trang chính */
+if (sessionStorage.getItem("stayMain")) {
+    sessionStorage.removeItem("stayMain");
+    openMain();
+}
+
+/* Nút T: đúng mật khẩu thì bỏ qua câu hỏi */
+$("skipBtn").onclick = () => {
+    const p = prompt("Nhập mật khẩu:");
+    if (p === null) return;
+    if (p.trim() !== SKIP_PASS) return alert("Sai mật khẩu ❌");
+    playBg();
+    openMain();
+};
+
+/* ===== GỬI CÂU TRẢ LỜI → VÀO TRANG CHỦ ===== */
+$("submitSurvey").onclick = async () => {
+    const answers = [];
+    for (let i = 0; i < QUESTIONS.length; i++) {
+        const c = document.querySelector(`input[name=q${i}]:checked`);
+        let a = c && c.value;
+        if (a === "Khác:") { const t = $("other"+i).value.trim(); a = t && "Khác: " + t; }
+        if (!a) return alert("Bạn chưa trả lời câu " + (i+1) + " nhé 🌸");
+        answers.push(`Câu ${i+1}. ${QUESTIONS[i][0]}\n→ ${a}`);
+    }
+    if (percent === null) return alert("Bạn chưa chọn % ở câu 6 nhé 🌸");
+    answers.push(`Câu 6. Tỷ lệ quay lại: ${percent}%`);
+    playBg();
+    const btn = $("submitSurvey");
+    btn.disabled = true; btn.textContent = "Đang gửi...";
+    try {
+        await visitorReady;
+        const who = visitorLabel || KNOWN_IPS[visitorInfo.ip] || localStorage.getItem("nickname") || "Người bí ẩn 💖";
+        const net = [visitorInfo.city, visitorInfo.isp].filter(Boolean).join(" • ");
+        await sendMail(
+            `📋 KẾT QUẢ KHẢO SÁT\nNgười gửi: ${who}\nIP: ${visitorInfo.ip}${net ? " (" + net + ")" : ""}\nThiết bị: ${visitorInfo.device}\n\n` +
+            answers.join("\n\n")
+        );
+    } catch (err) {
+        console.error(err);
+        alert("Câu trả lời chưa gửi được, cậu nhắn lại cho tớ qua khung chat nhé 🌸");
+    }
+    openMain();
+};
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, push, onValue, onDisconnect, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const db = getDatabase(initializeApp({
+    apiKey:"AIzaSyA6tepLaxllmVi00SmK_50wqWSmgBVOydc", authDomain:"totinhlh21.firebaseapp.com",
+    databaseURL:"https://totinhlh21-default-rtdb.firebaseio.com", projectId:"totinhlh21",
+    appId:"1:1063225037975:web:32e6bd68924de746e785d2"
+}));
+const $ = id => document.getElementById(id);
+const when = t => new Date(t).toLocaleString("vi-VN");
+const LETTER_PASS = "15092008", ADMIN_PASS = "152108";
+const isAdmin = localStorage.getItem("isAdmin") === "true";
+
+/* Quyền nghe nhạc */
+window.setPerm = (i, v) => set(ref(db, "songPerm/" + i), v).catch(e => alert("Lỗi: " + e.message));
+onValue(ref(db, "songPerm"), s => {
+    allowed = s.val() || {};
+    if (current >= 0 && !allowed[current]) stopSong(); else drawSongs();
+}, e => { $("songMsg").textContent = "Lỗi đọc quyền: " + e.message; });
+
+/* Admin */
+if (isAdmin) { $("adminPanel").classList.remove("hide"); $("adminBtn").textContent = "🔓 Thoát Admin"; }
+$("adminBtn").onclick = () => {
+    if (isAdmin) { if (!confirm("Thoát quyền Admin?")) return; }
+    else {
+        const p = prompt("Nhập mật khẩu Admin:");
+        if (p === null) return;
+        if (p !== ADMIN_PASS) return alert("Sai mật khẩu Admin ❌");
+    }
+    localStorage.setItem("isAdmin", String(!isAdmin));
+    sessionStorage.setItem("stayMain", "1");
+    location.reload();
+};
+
+/* Theo dõi IP truy cập + báo mail + lịch sử trong Admin */
+const myId = sessionStorage.getItem("myUserId") || "user_" + Math.random().toString(36).slice(2);
+sessionStorage.setItem("myUserId", myId);
+$("nick").value = localStorage.getItem("nickname") || "";
+$("nick").oninput = () => localStorage.setItem("nickname", $("nick").value.trim());
+const myName = () => $("nick").value.trim() || "Người bí ẩn 💖";
+const me = ref(db, "onlineUsers/" + myId);
+set(me, { online:true, time:Date.now() });
+onDisconnect(me).remove();
+onValue(ref(db, "onlineUsers"), s => $("online").textContent = `🟢 Có ${Object.keys(s.val() || {}).length} người đang online`);
+
+visitorReady.then(async info => {
+    let savedLabel = "";
+    try {
+        const snap = await get(ref(db, "ipLabels/" + ipKey(info.ip)));
+        savedLabel = snap.val() || "";
+    } catch {}
+    visitorLabel = savedLabel || KNOWN_IPS[info.ip] || "";
+    const who = visitorLabel || (isAdmin ? "👑 Admin" : (localStorage.getItem("nickname") || "Chưa rõ (IP mới)"));
+
+    update(me, { ip: info.ip, name: who, device: info.device }).catch(() => {});
+
+    if (!sessionStorage.getItem("visit_logged")) {
+        push(ref(db, "visits"), {
+            ip: info.ip,
+            city: info.city,
+            isp: info.isp,
+            device: info.device,
+            nick: isAdmin ? "👑 Admin" : (localStorage.getItem("nickname") || ""),
+            time: Date.now()
+        }).then(() => sessionStorage.setItem("visit_logged", "true")).catch(console.error);
+    }
+
+    if (!sessionStorage.getItem("visited_notified")) {
+        const msg = [
+            "Có người vừa truy cập vào website ngôi nhà trái tim của bạn!",
+            `👤 Nhận diện: ${who}`,
+            `🌐 Địa chỉ IP: ${info.ip}`,
+            info.city ? `📍 Khu vực: ${info.city}` : "",
+            info.isp ? `📡 Nhà mạng: ${info.isp}` : "",
+            `📱 Thiết bị: ${info.device}`
+        ].filter(Boolean).join("\n");
+        sendMail(msg)
+            .then(() => sessionStorage.setItem("visited_notified", "true"))
+            .catch(console.error);
+    }
+});
+
+if (isAdmin) {
+    let ipLabels = {}, visitsData = {};
+    const renderVisits = () => {
+        const list = Object.entries(visitsData).sort((a, b) => (b[1].time || 0) - (a[1].time || 0));
+        if (!list.length) { $("visitList").textContent = "Chưa có lượt truy cập nào..."; return; }
+        $("visitList").replaceChildren(...list.map(([k, v]) => {
+            const label = ipLabels[ipKey(v.ip)] || KNOWN_IPS[v.ip] || v.nick || "Chưa đặt tên";
+            const div = document.createElement("div");
+            div.className = "item";
+
+            const del = document.createElement("button");
+            del.className = "del"; del.textContent = "🗑️";
+            del.onclick = () => { if (confirm("Xóa lịch sử này?")) remove(ref(db, "visits/" + k)); };
+
+            const tag = document.createElement("button");
+            tag.className = "del"; tag.style.background = "#8a1c50"; tag.style.marginRight = "4px";
+            tag.textContent = "🏷️ Đặt tên";
+            tag.onclick = () => {
+                const name = prompt("Đặt tên cho IP " + v.ip + ":", ipLabels[ipKey(v.ip)] || "");
+                if (name === null) return;
+                const clean = name.trim();
+                const r = ref(db, "ipLabels/" + ipKey(v.ip));
+                (clean ? set(r, clean) : remove(r)).catch(e => alert("Lỗi: " + e.message));
+            };
+
+            const b = document.createElement("b");
+            b.textContent = `👤 ${label} • ${v.ip}`;
+            const p = document.createElement("div");
+            p.textContent = [v.device, v.city, v.isp].filter(Boolean).join(" • ") || "Không rõ thông tin mạng";
+            const s = document.createElement("small");
+            s.textContent = "🕒 " + when(v.time);
+
+            div.append(del, tag, b, p, s);
+            return div;
+        }));
+    };
+    onValue(ref(db, "ipLabels"), s => { ipLabels = s.val() || {}; renderVisits(); });
+    onValue(ref(db, "visits"), s => { visitsData = s.val() || {}; renderVisits(); });
+}
+
+/* Đếm ngày */
+let love = null;
+function tick() {
+    if (!love) return;
+    const end = love.paused && love.pausedAt ? love.pausedAt : Date.now();
+    const s = Math.max(0, Math.floor((end - love.startTime - (love.totalPaused || 0)) / 1000));
+    const d = new Date(Number(love.startTime));
+    $("startLine").textContent = `ĐÃ TỪNG YÊU TỪ: ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+    $("counter").innerHTML = `💞 Day<br>${Math.floor(s/86400)} ngày ${Math.floor(s%86400/3600)} giờ ${Math.floor(s%3600/60)} phút ${s%60} giây 💞` + (love.paused ? "<br>⏸️ Đang tạm dừng" : "");
+}
+onValue(ref(db, "loveRoom"), snap => {
+    const v = snap.val();
+    love = v && v.accepted ? v : null;
+    $("timer").classList.toggle("hide", !love);
+    $("answerBtns").classList.toggle("hide", !!love);
+    $("noBtn").classList.toggle("hide", !!love);
+    showQuestion();
+    if (!love) return setBg("friends");
+    $("pauseBtn").textContent = love.paused ? "▶️ BẤM VÀO ĐÂY ĐỂ TIẾP TỤC ĐẾM THỜI GIAN" : "BẤM VÀO ĐÂY NẾU BẠN MUỐN NGƯNG ĐẾM THỜI GIAN";
+    setBg(love.paused ? "friends" : "hearts");
+    tick();
+});
+setInterval(tick, 1000);
+$("pauseBtn").onclick = () => {
+    const now = Date.now();
+    update(ref(db, "loveRoom"), love.paused
+        ? { paused:false, pausedAt:null, totalPaused:(love.totalPaused || 0) + (now - (love.pausedAt || now)) }
+        : { paused:true, pausedAt:now });
+};
+$("resetBtn").onclick = () => {
+    if (!love) return alert("Đồng hồ chưa bắt đầu đếm nên chưa cần reset nhé! 🌸");
+    if (confirm("Admin có chắc chắn muốn RESET đồng hồ về 0 và đếm lại từ bây giờ không?")) set(ref(db, "loveRoom"), { accepted:true, startTime:Date.now(), paused:false, totalPaused:0 })
+        .then(() => alert("Đã reset thời gian thành công! 🔄"))
+        .catch(e => alert("Lỗi khi reset: " + e.message));
+};
+
+/* Câu hỏi tỏ tình */
+const ASK = [
+    "Tôi làm web này cho cậu đó, Cậu thấy web này cute chứ? 😳",
+    "Làm như này cậu thấy vui không? 🌸",
+    "Cậu có bất ngờ không? 💖",
+    "Cậu đồng ý làm người yêu tớ nhóo❤️"
+];
+let step = 0, customQuestion = "";
+function showQuestion() {
+    $("questionText").textContent = love ? "CHÚNG MÌNH ĐÃ THÀNH NGƯỜI DƯNG" : (step === 0 && customQuestion) || ASK[step];
+}
+onValue(ref(db, "customQuestion"), s => { customQuestion = s.val() || ""; showQuestion(); });
+$("updateQ").onclick = () => {
+    const q = $("customQ").value.trim();
+    if (q) set(ref(db, "customQuestion"), q).then(() => alert("Đã cập nhật câu hỏi mới! 🌸")).catch(e => alert("Lỗi: " + e.message));
+};
+function runAway(e) {
+    e.preventDefault();
+    const n = $("noBtn");
+    n.style.position = "fixed";
+    n.style.zIndex = 18;
+    n.style.left = 8 + Math.random() * 50 + "vw";
+    n.style.top = 10 + Math.random() * 70 + "vh";
+}
+function nextQuestion() {
+    step++;
+    showQuestion();
+    if (step === 3) {
+        $("yesBtn").textContent = "Đồng ý ❤️";
+        const n = $("noBtn");
+        n.textContent = "Không đồng ý 💔";
+        n.onmouseover = n.ontouchstart = n.onclick = runAway;
+    }
+}
+$("noBtn").onclick = nextQuestion;
+$("yesBtn").onclick = () => {
+    if (step < 3) return nextQuestion();
+    set(ref(db, "loveRoom"), { accepted:true, startTime:Date.now(), paused:false, totalPaused:0 })
+        .catch(e => alert("Lỗi: " + e.message));
+};
+
+/* Hòm thư */
+const unlocked = () => { $("lock").classList.add("hide"); $("letterArea").classList.remove("hide"); };
+if (sessionStorage.getItem("isLetterUnlocked")) unlocked();
+let pin = "";
+["1","2","3","4","5","6","7","8","9","❌","0","🔓"].forEach(k => {
+    const b = document.createElement("button");
+    b.textContent = k;
+    b.onclick = () => {
+        if (k === "❌") pin = "";
+        else if (k === "🔓") {
+            if (pin === LETTER_PASS) {
+                sessionStorage.setItem("isLetterUnlocked", "true");
+                unlocked();
+            } else alert("Sai mật khẩu rồi nè! Thử lại nhé 🌸");
+            pin = "";
+        } else if (pin.length < 8) pin += k;
+        $("pin").textContent = pin ? "•".repeat(pin.length) : "____";
+    };
+    $("keys").appendChild(b);
+});
+
+/* Danh sách thư và chat (hiển thị dạng chữ thuần để an toàn) */
+function item(path, key, title, text, note) {
+    const div = document.createElement("div");
+    div.className = "item";
+    if (isAdmin) {
+        const x = document.createElement("button");
+        x.className = "del"; x.textContent = "🗑️ Xóa";
+        x.onclick = () => { if (confirm("Xóa mục này?")) remove(ref(db, path + "/" + key)); };
+        div.appendChild(x);
+    }
+    const b = document.createElement("b"), p = document.createElement("div"), s = document.createElement("small");
+    b.textContent = title; p.textContent = text; s.textContent = note;
+    div.append(b, p, s);
+    return div;
+}
+onValue(ref(db, "letters"), snap => {
+    const list = Object.entries(snap.val() || {}).sort((a,b) => b[1].time - a[1].time);
+    $("letterList").replaceChildren(...list.map(([k,l]) => item("letters", k, "✉️ Thư gửi từ: " + l.from, l.text, "🕒 " + when(l.time))));
+    if (!list.length) $("letterList").textContent = "Chưa có bức thư nào được gửi... 🥺";
+});
+onValue(ref(db, "messages"), snap => {
+    const list = Object.entries(snap.val() || {});
+    $("chat").replaceChildren(...list.map(([k,m]) => {
+        if (m.senderId !== myId && m.status === "Đã gửi 💌" && !document.hidden && !$("mainPage").classList.contains("hide"))
+            update(ref(db, "messages/" + k), { status:"Đã xem 👀" });
+        return item("messages", k, "💖 " + m.name, m.text, when(m.time) + " • " + (m.status || "Đã gửi 💌"));
+    }));
+    $("chat").scrollTop = $("chat").scrollHeight;
+});
+$("letterSend").onclick = () => {
+    const text = $("letterInput").value.trim();
+    if (!text) return;
+    push(ref(db, "letters"), { from:myName(), text, time:Date.now() })
+        .then(() => { $("letterInput").value = ""; alert("Thư của bạn đã bay vào hòm thư rồi nhé! 💌"); })
+        .catch(e => alert("Lỗi: " + e.message));
+};
+$("msgSend").onclick = () => {
+    const text = $("msg").value.trim();
+    if (!text) return;
+    push(ref(db, "messages"), { senderId:myId, name:myName(), text, time:Date.now(), status:"Đã gửi 💌" });
+    $("msg").value = "";
+};
+$("msg").onkeydown = e => { if (e.key === "Enter") $("msgSend").click(); };
+</script>
+</body>
+</html>
