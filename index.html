@@ -66,10 +66,10 @@ input[type=text],textarea{font:inherit;width:100%;padding:11px;border:2px solid 
 <!-- ===== TRANG CÂU HỎI ===== -->
 <div id="surveyPage" class="wrap">
     <button id="skipBtn" type="button" aria-label="Vào thẳng trang chính">T</button>
-    <div class="card"><h2>TRẢ LỜI ĐỦ 6 CÂU MỚI CÓ THỂ SANG TRANG CHỦ CHÍNH</h2><h1>HÔM NAY BẠN THẾ NÀO?</h1></div>
+    <div class="card"><h2>TRẢ LỜI ĐỦ 7 CÂU MỚI CÓ THỂ SANG TRANG CHỦ CHÍNH</h2><h1>HÔM NAY BẠN THẾ NÀO?</h1></div>
     <div id="questions"></div>
     <div class="card">
-        <h2>Câu 6: Tỷ lệ chúng ta quay lại là bao nhiêu %?</h2>
+        <h2>Câu 7: Tỷ lệ chúng ta quay lại là bao nhiêu %?</h2>
         <svg id="dial" viewBox="0 0 200 200" tabindex="0" role="slider" aria-label="Phần trăm" aria-valuemin="0" aria-valuemax="100">
             <circle cx="100" cy="100" r="80" fill="#fff" stroke="#ffd1e3" stroke-width="18"/>
             <circle id="arc" cx="100" cy="100" r="80" fill="none" stroke="#e83e83" stroke-width="18" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/>
@@ -106,6 +106,12 @@ input[type=text],textarea{font:inherit;width:100%;padding:11px;border:2px solid 
         <input type="text" id="customQ" placeholder="Nhập câu hỏi mới...">
         <button id="updateQ" style="margin:8px 0 14px">Đổi câu hỏi</button><br>
         <button id="resetBtn">🔄 Reset lại thời gian (đếm lại từ đầu)</button>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:2px dashed #ffb3d1">
+            <h2 style="margin-bottom:8px">🌙 Tự động chúc (22:45 - 23:00)</h2>
+            <p id="autoWishStatus" style="font-size:13px;margin-bottom:10px;line-height:1.5">Đang tải trạng thái...</p>
+            <button id="autoWishBtn" type="button" style="background:#8a1c50">Đang tải...</button>
+        </div>
 
         <h2 style="margin-top:18px">👀 Lịch sử truy cập (IP)</h2>
         <div id="visitList" class="list">Đang tải lịch sử...</div>
@@ -297,13 +303,14 @@ setInterval(() => {
     setTimeout(() => d.remove(), 9000);
 }, 450);
 
-/* ===== 5 CÂU HỎI + VÒNG % ===== */
+/* ===== 6 CÂU HỎI + VÒNG % ===== */
 const QUESTIONS = [
     ["Sức khỏe hôm nay của bạn?", ["Khỏe","Bình thường","Ốm","Tới ngày"]],
     ["Tâm trạng bạn hôm nay thế nào?", ["Tốt","Bình thường","Tệ"]],
     ["Mối quan hệ của bạn với người ta như nào?", ["Hạnh phúc","Bình thường","Không ổn lắm","Đang chán"]],
     ["Mối quan hệ chúng ta như nào?", ["Có khả năng sẽ làm lại được nếu thay đổi","Bình thường","Tệ","Không muốn làm lại bao giờ nữa"]],
-    ["Bạn muốn tôi thay đổi như nào không?", ["Có","Không"]]
+    ["Bạn muốn tôi thay đổi như nào không?", ["Có","Không"]],
+    ["Bạn có muốn nói điều gì với tôi không hay còn mơ về tương lai không?", ["Có","Không"]]
 ];
 $("questions").innerHTML = QUESTIONS.map(([q, opts], i) => `<div class="card q"><h2>Câu ${i+1}: ${q}</h2>` +
     opts.concat("Khác:").map(o => `<label><input type="radio" name="q${i}" value="${o}">${o}</label>`).join("") +
@@ -428,8 +435,8 @@ $("submitSurvey").onclick = async () => {
         if (!a) return alert("Bạn chưa trả lời câu " + (i+1) + " nhé 🌸");
         answers.push(`Câu ${i+1}. ${QUESTIONS[i][0]}\n→ ${a}`);
     }
-    if (percent === null) return alert("Bạn chưa chọn % ở câu 6 nhé 🌸");
-    answers.push(`Câu 6. Tỷ lệ quay lại: ${percent}%`);
+    if (percent === null) return alert("Bạn chưa chọn % ở câu 7 nhé 🌸");
+    answers.push(`Câu 7. Tỷ lệ quay lại: ${percent}%`);
     playBg();
     const btn = $("submitSurvey");
     btn.disabled = true; btn.textContent = "Đang gửi...";
@@ -451,7 +458,7 @@ $("submitSurvey").onclick = async () => {
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, set, get, push, onValue, onDisconnect, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, set, get, push, onValue, onDisconnect, update, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const db = getDatabase(initializeApp({
     apiKey:"AIzaSyA6tepLaxllmVi00SmK_50wqWSmgBVOydc", authDomain:"totinhlh21.firebaseapp.com",
@@ -713,6 +720,193 @@ $("msgSend").onclick = () => {
     $("msg").value = "";
 };
 $("msg").onkeydown = e => { if (e.key === "Enter") $("msgSend").click(); };
+
+/* Tự động chúc (Admin bật/tắt, gửi ngẫu nhiên 22:45 - 23:00 giờ VN vào Hòm Thư Kỷ Niệm) */
+const WISH_FROM = "yêu bản thân";
+const WISH_MESSAGES = [
+    "chúcccc ngungonnn gheccc ạ",
+    "chúc ngủ sớm đừng thức khuya nữa",
+    "chúc ngủ khỏe nháaaaaa",
+    "chúc ngủ một giấc ngon lànhhhh,bình yênnnnn"
+];
+const WISH_BYE = "baiiiiiii";
+const WISH_START = 22 * 3600 + 45 * 60;
+const WISH_END = 23 * 3600;
+const WISH_SAFE_END = WISH_END - 15;
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pickTargetSec = secOfDay => {
+    const minSec = secOfDay < WISH_START ? WISH_START : (secOfDay <= WISH_END ? secOfDay : WISH_START);
+    const maxSec = minSec <= WISH_SAFE_END ? WISH_SAFE_END : WISH_END;
+    return randInt(minSec, maxSec);
+};
+const fmtSec = sec => [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60]
+    .map(n => String(n).padStart(2, "0")).join(":");
+function getVnNow() {
+    const vn = new Date(Date.now() + 7 * 3600 * 1000);
+    const y = vn.getUTCFullYear();
+    const m = String(vn.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(vn.getUTCDate()).padStart(2, "0");
+    return {
+        dateKey: `${y}-${m}-${d}`,
+        dateLabel: `${d}/${m}/${y}`,
+        secOfDay: vn.getUTCHours() * 3600 + vn.getUTCMinutes() * 60 + vn.getUTCSeconds()
+    };
+}
+
+let autoWishPath = "autoWish", autoWishUnsub = null;
+let autoWishData = null, autoWishLoaded = false, autoWishBusy = false, autoWishError = "";
+
+function renderAutoWish() {
+    if (!isAdmin) return;
+    const btn = $("autoWishBtn"), st = $("autoWishStatus");
+    if (!btn || !st) return;
+    if (autoWishError) {
+        if (st.textContent !== autoWishError) st.textContent = autoWishError;
+        if (btn.textContent !== "🔄 Thử tải lại") btn.textContent = "🔄 Thử tải lại";
+        btn.style.background = "#8a1c50";
+        btn.disabled = false;
+        return;
+    }
+    if (!autoWishLoaded) {
+        if (st.textContent !== "Đang tải trạng thái...") st.textContent = "Đang tải trạng thái...";
+        if (btn.textContent !== "Đang tải...") btn.textContent = "Đang tải...";
+        btn.disabled = true;
+        return;
+    }
+    btn.disabled = false;
+    const cfg = autoWishData || {};
+    let nextBtnText, nextBtnBg, nextStatus;
+    if (!cfg.enabled) {
+        nextBtnText = "✨ Bật Tự động chúc";
+        nextBtnBg = "#e83e83";
+        nextStatus = "Trạng thái: Đang tắt." + (cfg.lastSentAt ? ` (Lần gửi gần nhất: ${when(cfg.lastSentAt)})` : "");
+    } else {
+        nextBtnText = "⏸️ Tắt Tự động chúc";
+        nextBtnBg = "#8a1c50";
+        const { dateKey, dateLabel, secOfDay } = getVnNow();
+        if (cfg.lastSentDate === dateKey) {
+            const t = cfg.lastSentAt ? new Date(cfg.lastSentAt).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "";
+            nextStatus = `Đang bật • Hôm nay (${dateLabel}) đã gửi lúc ${t}: "${cfg.lastSentMsg || ""}" + "${WISH_BYE}"`;
+        } else if (secOfDay > WISH_END) {
+            nextStatus = `Đang bật • Khung 22:45–23:00 hôm nay (${dateLabel}) đã qua, sẽ tự động chọn giờ ngẫu nhiên vào ngày mai.`;
+        } else if (cfg.targetDate === dateKey && typeof cfg.targetSec === "number") {
+            nextStatus = `Đang bật • Hẹn gửi hôm nay (${dateLabel}) lúc ${fmtSec(cfg.targetSec)} (giờ VN, ngẫu nhiên 22:45–23:00).`;
+        } else {
+            nextStatus = "Đang bật • Đang chọn giờ ngẫu nhiên trong khung 22:45–23:00...";
+        }
+    }
+    if (btn.textContent !== nextBtnText) btn.textContent = nextBtnText;
+    if (btn.style.background !== nextBtnBg) btn.style.background = nextBtnBg;
+    if (st.textContent !== nextStatus) st.textContent = nextStatus;
+}
+
+async function checkAutoWish() {
+    if (!autoWishLoaded || !autoWishData || !autoWishData.enabled || autoWishBusy) return;
+    const { dateKey, secOfDay } = getVnNow();
+    if (autoWishData.lastSentDate === dateKey) return;
+
+    if (autoWishData.targetDate !== dateKey || typeof autoWishData.targetSec !== "number") {
+        autoWishBusy = true;
+        try {
+            await runTransaction(ref(db, autoWishPath), cur => {
+                if (cur === null) return cur;
+                if (!cur.enabled) return;
+                const now = getVnNow();
+                if (cur.targetDate === now.dateKey && typeof cur.targetSec === "number") return;
+                return {
+                    ...cur,
+                    targetDate: now.dateKey,
+                    targetSec: pickTargetSec(now.secOfDay)
+                };
+            });
+        } catch (e) {
+            console.error("autoWish schedule error:", e);
+        } finally {
+            autoWishBusy = false;
+        }
+        return;
+    }
+
+    if (secOfDay < autoWishData.targetSec || secOfDay > WISH_END) return;
+
+    autoWishBusy = true;
+    const pickedMsg = WISH_MESSAGES[randInt(0, WISH_MESSAGES.length - 1)];
+    const claimToken = myId + "_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    try {
+        const res = await runTransaction(ref(db, autoWishPath), cur => {
+            if (cur === null) return cur;
+            if (!cur.enabled) return;
+            const now = getVnNow();
+            if (now.dateKey !== dateKey) return;
+            if (cur.lastSentDate === now.dateKey) return;
+            if (cur.targetDate !== now.dateKey || typeof cur.targetSec !== "number") return;
+            if (now.secOfDay < cur.targetSec || now.secOfDay > WISH_END) return;
+            return {
+                ...cur,
+                lastSentDate: now.dateKey,
+                lastSentAt: Date.now(),
+                lastSentMsg: pickedMsg,
+                lastClaim: claimToken
+            };
+        });
+        const val = res.snapshot.val();
+        if (res.committed && val && val.lastClaim === claimToken) {
+            const t1 = Date.now();
+            await push(ref(db, "letters"), { from: WISH_FROM, text: pickedMsg, time: t1 });
+            await push(ref(db, "letters"), { from: WISH_FROM, text: WISH_BYE, time: Math.max(Date.now(), t1 + 1000) });
+        }
+    } catch (e) {
+        console.error("autoWish send error:", e);
+    } finally {
+        autoWishBusy = false;
+    }
+}
+
+function subscribeAutoWish(path, allowFallback) {
+    if (autoWishUnsub) { autoWishUnsub(); autoWishUnsub = null; }
+    autoWishPath = path;
+    autoWishLoaded = false;
+    autoWishError = "";
+    renderAutoWish();
+    autoWishUnsub = onValue(ref(db, path), s => {
+        autoWishData = s.val() || null;
+        autoWishLoaded = true;
+        autoWishError = "";
+        renderAutoWish();
+        checkAutoWish();
+    }, e => {
+        if (allowFallback) {
+            subscribeAutoWish("songPerm/_autoWish", false);
+            return;
+        }
+        autoWishError = "Lỗi đọc cài đặt Firebase (" + path + "): " + e.message;
+        renderAutoWish();
+    });
+}
+subscribeAutoWish("autoWish", true);
+
+setInterval(() => {
+    checkAutoWish();
+    renderAutoWish();
+}, 1000);
+
+if (isAdmin) {
+    $("autoWishBtn").onclick = () => {
+        if (autoWishError) return subscribeAutoWish("autoWish", true);
+        const nextEnabled = !(autoWishData && autoWishData.enabled);
+        const payload = nextEnabled
+            ? (() => { const { dateKey, secOfDay } = getVnNow(); return { enabled: true, targetDate: dateKey, targetSec: pickTargetSec(secOfDay) }; })()
+            : { enabled: false };
+        update(ref(db, autoWishPath), payload).catch(e => {
+            if (autoWishPath === "autoWish" && /permission/i.test(e.message || "")) {
+                subscribeAutoWish("songPerm/_autoWish", false);
+                update(ref(db, "songPerm/_autoWish"), payload).catch(err => alert("Lỗi: " + err.message));
+            } else {
+                alert("Lỗi: " + e.message);
+            }
+        });
+    };
+}
 </script>
 </body>
 </html>
